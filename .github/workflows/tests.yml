@@ -4,7 +4,7 @@ name: tests
 # rather than to a /dev pipeline run, so it does not belong in the uninstalled hooks/pr-gates.yml.
 #
 # Installed 2026-09-10, when scripts/dev.py was added. Until then the suite —
-# test_compliance_auditor.py (7) and test_rollback_engine.py (5) — passed only because someone
+# test_rollback_engine.py (5) and the compliance auditor's tests, removed with dev:audit on 2026-12-07, — passed only because someone
 # remembered to run it by hand. That is the honour system the family's own Design principle 2
 # rejects: a gate is only real if it produces an artifact. Two tested scripts had shipped with no
 # check that they still worked.
