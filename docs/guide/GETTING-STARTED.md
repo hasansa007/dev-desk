@@ -62,7 +62,7 @@ skill root      ok    /Users/you/.claude/skills/dev
 |---|---|
 | `git repo` | Run from inside the project you want to work on |
 | `origin` | Add a remote — the family resolves `owner/repo` from it |
-| `gh auth` | `gh auth login`. Without it the filing doors cannot reach GitHub; Dev Desk records work in `docs/backlog/` instead and files it later ([ADR 0027](../adr/0027-work-without-a-tracker-is-recorded-locally-and-promoted-on-request.md)) |
+| `gh auth` | `gh auth login`. Without it the filing doors cannot reach GitHub; the doors record work in `docs/backlog/` instead and files it later ([ADR 0027](../adr/0027-work-without-a-tracker-is-recorded-locally-and-promoted-on-request.md)) |
 | `.dev/ ignored` | Add `.dev/` to `.gitignore`. **Nothing edits your `.gitignore` for you** — that would be this family writing into a repo it does not own |
 | `skill root` | Run `install.sh`, or install the plugin — either writes `~/.claude/.dev-root` |
 
@@ -112,32 +112,24 @@ Point it at the work:
 To capture something without building it now:
 
 ```text
-/dev:create-bug   something is broken
-/dev:create-issue a feature or task
-/dev:create-epic  work spanning several branches
+/dev:create bug   something is broken
+/dev:create       a feature or task
+/dev:create epic  work spanning several branches
 ```
 
 ### C · An existing project you have inherited — bugs and findings
 
-You do not know what is wrong yet. Two doors read the code and tell you, and **neither invents
+You do not know what is wrong yet. One door reads the code and tell you, and **neither invents
 anything** — every finding is verified against the code by two independent checkers before it can be
 filed, and anything they cannot confirm is held in the report rather than filed.
 
 ```text
-/dev:findings       what is WRONG — defects, and architectural drift between the patterns in use
-/dev:ideation     what is WORTH DOING — performance, security, quality
+/dev:findings       bugs, outdated APIs, weak tests, and architectural drift between the patterns in use
 ```
 
-Both write a dated report first — `docs/findings/<date>.md`, `docs/ideation/<date>.md` — and filing to
-your tracker is a separate step you confirm. They walk you through the findings one at a time,
+It writes a dated report first — `docs/findings/<date>.md` — and filing to
+your tracker is a separate step you confirm. It walks you through the findings one at a time,
 asking how *you* would handle each before showing you an answer.
-
-**Run one, not both, unless you mean to.** They discover the same flows and fan out the same way, so
-running both doubles the largest spend in the family. **Defects first** — what is broken changes
-which improvements are worth making.
-
-> An opportunity is filed as `enhancement`, never as a bug. Filing improvements as bugs makes the
-> board lie about how broken the app is.
 
 ### D · You have findings — roadmap and improvements
 
@@ -149,7 +141,7 @@ they are never re-proposed.
 /dev:roadmap
 ```
 
-It reads only what the repo already wrote down: your `findings` and `ideation` reports, the repo's own
+It reads only what the repo already wrote down: your `findings` reports, the repo's own
 `## Known gaps` / `## Known limits` sections, `PROJECT_MAP.md`'s `ORPHANS & PENDING`, and
 unmilestoned issues. **If the repo records nothing, it says so and offers to generate evidence
 first** rather than inventing a plan — an invented theme shapes months of work before anyone
@@ -163,26 +155,7 @@ becomes a branch, a PR and a promotion.
 
 ---
 
-## 4. Insights, new features and brainstorming
-
-```text
-/dev:insights how does authentication work here?
-/dev:insights                      ← with no question, it offers four to start from
-```
-
-It answers from evidence with `file:line` citations — never from memory of what a framework usually
-does — and it **routes** rather than half-answering: a question another door owns goes to that door.
-
-| You ask | It routes to |
-|---|---|
-| *draw the architecture* | `dev:arch` — an evidenced diagram, every node pinned to real code at a real commit |
-| *what is broken* | `dev:findings` |
-| *what could be better / is it secure* | `dev:ideation` |
-| *what should we build next* | `dev:roadmap` |
-
-Whatever is **durable** gets folded into `PROJECT_MAP.md` — the file the pipeline reads at Phase 1
-and uses to skip re-exploring an area at Phase 4. That is the point of the door: a session ends and
-the map does not.
+## 4. New features and brainstorming
 
 **For a new feature you are still thinking through, just describe it** — `/dev <description>` stops
 at Phase 5 to agree scope before any code exists, which is the brainstorming step. You do not need a
@@ -201,15 +174,6 @@ The board's columns are computed from `git` and `gh` every run, so they cannot g
 checkpointed its phase into `.dev/`, the card also shows `planning` / `coding` / `validation` — but
 **git wins any disagreement**, and no state file means no phase claim at all.
 `.dev/` ignores itself, so nothing needs adding to your `.gitignore`.
-
-### Seeing it in a window
-
-Dev Desk, the Mac app in `apps/desk/`, shows the board and the roadmap. It also runs a shell and the
-task's agent in each task's own folder. See [its README](../../apps/desk/README.md) and
-[System model](SYSTEM-MODEL.md). To move a card between QUEUE and BACKLOG, or cancel one with a
-reason, ask `/dev:board`: its Move and Cancel happen in the conversation. Ideation reports and the
-project map have no screen yet — read them where they live, `docs/ideation/<date>.md` and
-`PROJECT_MAP.md`.
 
 ### Seeing it as a real board on github.com
 

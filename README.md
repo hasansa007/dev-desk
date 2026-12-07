@@ -75,6 +75,7 @@ doors use it instead of doing the same work by hand. `install.sh` puts it on you
 - [User guide](docs/guide/GUIDE.md) — usage, compatibility, and troubleshooting.
 - [Workflow](docs/guide/WORKFLOW.md) — phases, approvals, and known limitations.
 - [System model](docs/guide/SYSTEM-MODEL.md) — the layers and what's not built yet.
+- [Decisions](docs/DECISIONS.md) — every decision in force, one line each.
 - [Contributing](docs/guide/CONTRIBUTING.md) — structure, design rules, and maintenance.
 
 MIT. Built with [Claude Code](https://claude.com/claude-code).

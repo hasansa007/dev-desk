@@ -5,8 +5,8 @@ workspace resolution and for which pipeline sections always load.
 
 > **The family's own repository is exempt.** When the resolved repo is `dev-desk` — the source of
 > these doors — the Phase 11–14 gates do not apply to changes made in it: a repo cannot be governed by
-> the rules it defines, and the loop has no end. Build with `apps/desk/install.sh`, look at the
-> result, commit to the working branch. See that repo's `CLAUDE.md`. Everywhere else, the gates hold
+> the rules it defines, and the loop has no end. Run its tests, try the changed door, commit to the
+> working branch. See that repo's `CLAUDE.md`. Everywhere else, the gates hold
 > exactly as written below.
 
 ---
@@ -72,7 +72,7 @@ commit, branch, push, PR or merge:
    anything lands — and **cut it from the pre-prod branch resolved above, not from whatever is
    checked out.**
 4. **Cut it in a WORKTREE of its own, and never switch the project folder's branch.** Every task and
-   every process — a `/dev` task, a findings or ideation run, a rollback — gets its own branch in its
+   every process — a `/dev` task, a findings run, a rollback — gets its own branch in its
    own folder. The project folder stays on its base: it is what the board, the reports and every new
    worktree read as "the project", and whatever else is open in it (a person, another agent) is working
    on the branch it was left on. `git switch`, `git checkout <branch>` and `gh pr checkout` in a project
@@ -221,35 +221,32 @@ this pipeline exists to refuse.
 
 | Section | File | Load it when | So: |
 |---|---|---|---|
-| **Phase 1 — Context Load** | `02-phase-01-context-load.md` | your phase reads or changes code, and needs to know the system | `dev:verify`, `dev:review` |
+| **Phase 1 — Context Load** | `02-phase-01-context-load.md` | your phase reads or changes code, and needs to know the system | `dev:verify`, `dev:code-review #N` |
 | **Phase 2 — Tech Stack & Discovery** | `03-phase-02-tech-stack.md` | **your phase has a platform overlay.** `pipeline-<platform>.md` defines additions to Phases 10, 11 and 14 ONLY — no other phase has one, so no other phase needs the stack detected | `dev:verify` (11), `dev:pre-prod` (14) |
 
 | Sibling | Phase | Loads |
 |---|---|---|
 | `dev` | 1–16 | every file under `~/.claude/.dev-root/shared/pipeline/` except `01-phase-00-filing.md` — the item already exists by the time it runs |
-| `dev:create-bug` | 0 | `00-principles.md` **minus Right-Size** + `18-output-and-universal-rules.md` + `01-phase-00-filing.md` |
-| `dev:create-issue` | 0 | `00-principles.md` **minus Right-Size** + `18-output-and-universal-rules.md` + `01-phase-00-filing.md` |
-| `dev:create-epic` | 0 | `00-principles.md` **minus Right-Size** + `18-output-and-universal-rules.md` + `01-phase-00-filing.md` |
+| `dev:create` | 0 | `00-principles.md` **minus Right-Size** + `18-output-and-universal-rules.md` + `01-phase-00-filing.md` |
 | `dev:verify` | 11 | `00-principles.md` + `18-output-and-universal-rules.md` + `02-phase-01-context-load.md` + `03-phase-02-tech-stack.md` + `12-phase-11-verification.md` → platform pipeline |
 | `dev:pre-prod` | 14 | `00-principles.md` + `18-output-and-universal-rules.md` + `03-phase-02-tech-stack.md` + `15-phase-14-pr-and-merge.md` → platform pipeline |
-| `dev:review` | 15 | `00-principles.md` + `18-output-and-universal-rules.md` + `02-phase-01-context-load.md` + `16-phase-15-review-cycle.md` |
+| `dev:code-review #N` | 15 | `00-principles.md` + `18-output-and-universal-rules.md` + `02-phase-01-context-load.md` + `16-phase-15-review-cycle.md` |
 | `dev:docs` | 12 | `00-principles.md` + `18-output-and-universal-rules.md` + `13-phase-12-docs.md` |
 | `dev:code-review` | 13 | `00-principles.md` + `18-output-and-universal-rules.md` + `14-phase-13-code-review.md` — the diff is the whole subject |
 | `dev:prod` | 16 | `00-principles.md` + `18-output-and-universal-rules.md` + `17-phase-16-prod-promotion.md` — plus the release runbook, per Workspace Resolution above |
 | `dev:rollback` | 16 ↺ | `00-principles.md` + `18-output-and-universal-rules.md` + `02-phase-01-context-load.md` + `17-phase-16-prod-promotion.md` — plus classification and dual-branch sync |
-| `dev:audit` | — | `00-principles.md` + `18-output-and-universal-rules.md` — mechanical phase compliance verification against evidence |
 | `dev:launch` | — | **nothing** — it is a tool, not a phase; it detects the project and launches it |
 | `dev:launch-kill` | — | **nothing** — a tool; it reads `dev:launch`'s discovery, not this pipeline |
 | `dev:shots` | — | **nothing** — a tool; it reads `dev:launch`'s discovery and that skill's Phase 3, not this pipeline's |
 | `dev:board` | — | **Universal Rules only** (`18-output-and-universal-rules.md`) — it skips Right-Size (ceremony on a board) but consumes *never guess ticket content* |
 | `dev:comment-budget` | — | **Guiding Principles + Universal Rules only** (`00-principles.md` + `18-output-and-universal-rules.md`) — a tool, so it skips Right-Size, but it APPLIES Short Documentation and cannot improvise a rule it never read |
 | `dev:arch` | — | **Guiding Principles + Universal Rules only** (`00-principles.md` + `18-output-and-universal-rules.md`) — a tool, so it skips Right-Size; it consumes Simplicity First, which is what lets it REFUSE a diagram the target does not need |
-| `dev:findings` · `dev:ideation` | — | **Guiding Principles + Universal Rules + Right-Size** (`00-principles.md` + `18-output-and-universal-rules.md`) — the family's largest fan-out reads the rule that governs fan-outs. Not Phase 0: it delegates filing to the `dev:create-*` doors, which load it themselves |
+| `dev:findings` | — | **Guiding Principles + Universal Rules + Right-Size** (`00-principles.md` + `18-output-and-universal-rules.md`) — the family's largest fan-out reads the rule that governs fan-outs. Not Phase 0: it delegates filing to the `dev:create-*` doors, which load it themselves |
 
 **A tool-kind door loads only what it consumes.** The always-list is the floor for *phases*, which
 are sized by tier; a tool runs no phase, so Right-Size has nothing to size and loading it is the
 ceremony GUIDE principle 4 refuses. That is why every tool row above reads `nothing` — except
-`dev:comment-budget`, `dev:findings`, `dev:ideation` and `dev:arch`. `comment-budget` **applies a rule**, and a rule it has not read is a
+`dev:comment-budget`, `dev:findings` and `dev:arch`. `comment-budget` **applies a rule**, and a rule it has not read is a
 rule it will improvise; `findings` **fans out wider than any phase does**, so the one section a tool
 would normally skip — Right-Size — is the one it most needs; `arch` **refuses targets**, and
 Simplicity First is the rule it refuses them with. Read what you consume; name it in the row, and let the
@@ -302,18 +299,15 @@ fields you inferred rather than resolved.
 
 | Skill | Phase | Input it needs | Kind |
 |---|---|---|---|
-| `dev:create-bug` | 0 | a description of what is broken | **filing** |
-| `dev:create-issue` | 0 | a description of the work | **filing** |
-| `dev:create-epic` | 0 | a description spanning several tasks | **filing** |
+| `dev:create` | 0 | a description — feature, bug or epic | **filing** |
 | `dev` | Entry 1–2 → 1–16 | issue ref or a description | full run |
 | `dev:verify` | 11 | a branch | stage |
 | `dev:docs` | 12 | a diff | gate |
 | `dev:code-review` | 13 | a branch | gate |
 | `dev:pre-prod` | 14 | a branch | stage |
-| `dev:review` | 15 | a PR number | **loop** ↺ |
+| `dev:code-review #N` | 15 | a PR number | **loop** ↺ |
 | `dev:prod` | 16 | pre-prod + prod branches | stage |
 | `dev:rollback` | 16 ↺ | a broken commit or release | recovery |
-| `dev:audit` | — | a PR number or branch diff | audit / gate |
 | `dev:launch` | — | a project to launch | **tool** |
 | `dev:launch-kill` | — | a project to stop | **tool** |
 | `dev:shots` | — | a running app | **tool** |
@@ -322,8 +316,6 @@ fields you inferred rather than resolved.
 | `dev:arch` | — | a system to draw | **tool** |
 | `dev:findings` | — | an existing app | **tool** → feeds Phase 0 |
 | `dev:roadmap` | — | the repo's own evidence | **tool** → feeds Phase 0 |
-| `dev:insights` | — | a question | **tool** → maintains `PROJECT_MAP.md` |
-| `dev:ideation` | — | an existing app | **tool** → feeds Phase 0 |
 
 **Why these phases and not more:** Phases 1–8 pass *reasoning* between each other, and reasoning
 lives only in the conversation that produced it — there is no artifact to hand a fresh session.

@@ -272,7 +272,7 @@ image state lived in views, favourites in the list store, and the detail screen 
 its contact — four review findings, one ownership cause. None of it was visible as a consistency split.
 
 **A finding without a mechanism is a guess.** *"Open a course with 40+ lessons, scroll to lesson 30,
-press back"* is a finding; *"navigation seems fragile"* is a feeling. This is `dev:create-bug`'s
+press back"* is a finding; *"navigation seems fragile"* is a feeling. This is `dev:create bug`'s
 `## Steps` standard applied one step earlier, and it is the whole difference between a findings run and a
 vibe.
 
@@ -591,16 +591,16 @@ Ask before filing anything (under `alert`). Then, for the confirmed set:
   this door:** a finding that matches a row of the repo's decided-but-not-built register (e.g.
   `docs/06-roadmap.md`) is filed and the row is named in the report, so `dev:docs` re-points it — this
   door does not edit docs.
-- Bugs → `dev:create-bug`, one per finding, mechanism carried into `## Steps` intact.
+- Bugs → `dev:create bug`, one per finding, mechanism carried into `## Steps` intact.
 - **Name this run in `## Suspected`, and say what the verdict does NOT cover:** *"found by
   `dev:findings` <date>; two checkers confirmed the mechanism against the code — not reproduced at
   runtime."* That field is already the unverified one, which is exactly the right strength. Phase 4
   reads it to start its evidence ladder at layer 3 instead of layer 1, and to know it must still run
   layers 3–5. Without the line the issue is indistinguishable from a hand-written one and the
   adversarial verification is spent twice.
-- Architecture → `dev:create-epic` for the drift, or an ADR when it is a decision rather than work.
+- Architecture → `dev:create epic` for the drift, or an ADR when it is a decision rather than work.
   **`dev:docs` owns ADRs** — their numbering and location are its rules, not this skill's. Hand it over rather than inventing a path.
-- **The coordination lines go in `## Scope`** — `dev:create-bug`'s existing field for *where it
+- **The coordination lines go in `## Scope`** — `dev:create bug`'s existing field for *where it
   bites*: `touches`, `needs`, `shares` and `group`, verbatim from the report. Do not invent a
   template field: per `docs/guide/CONTRIBUTING.md`, a per-type field belongs to the `dev:create-*`
   member, not to a caller asserting one from outside.
@@ -609,9 +609,9 @@ Ask before filing anything (under `alert`). Then, for the confirmed set:
   the work it waited for (`shared/pipeline/04-phase-03-branch-naming.md` → *Shared code*). Calling
   every shared file a block serialises a codebase behind its utils module; calling nothing a block
   sends two agents to rewrite one function and leaves the merge to whoever finishes second.
-- **A group files as a `dev:create-epic` parent with its tickets as sub-issues**, in group order.
+- **A group files as a `dev:create epic` parent with its tickets as sub-issues**, in group order.
   This is the one caller that files an epic's slices itself (ADR 0040): Phases 4–5 already
-  investigated each one against the code, which is what `dev:create-epic` waits for Phase 5 to do.
+  investigated each one against the code, which is what `dev:create epic` waits for Phase 5 to do.
   **With no tracker** (ADR 0027) the group is a parent entry in `docs/backlog/` and each ticket's
   entry carries `group:`, `order:`, `needs:` and `touches:` in its header.
 - **Starting over adopts what already started.** Before filing, match every entry against open

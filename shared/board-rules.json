@@ -1,16 +1,12 @@
 {
   "_": [
-    "The board rules both readers implement, as cases rather than as code. scripts/dev.py and",
-    "apps/desk/DeskCore/Sources/DeskCore/Local/BoardBuilder.swift stay two implementations on purpose",
-    "(ADR 0013, ADR 0055): the columns they build are deliberately different and one of them is Swift",
-    "in an app that must stay dependency-free. What is shared is the RULE, and this file is where it lives.",
+    "The board rules scripts/dev.py implements, as cases rather than as code (ADR 0013, ADR 0055).",
+    "A Swift reader in the Mac app implemented the same rules until the app was removed (ADR 0064).",
     "",
-    "This file is a REGISTRY, not only a fixture. Both suites fail when a rule named here has no binding",
-    "on their side, so adding a rule to one reader and not the other is what breaks the build — which is",
-    "the failure ADR 0013 left to whoever remembered, and nobody did (the install root, #88).",
+    "This file is a REGISTRY, not only a fixture. tests/state/test_board_conformance.py fails when a rule",
+    "named here has no binding in dev.py.",
     "",
-    "To add a rule: add it here with its cases, then bind it in tests/state/test_board_conformance.py",
-    "and in apps/desk/DeskCore/Tests/DeskCoreTests/BoardConformanceTests.swift. Both fail until you do.",
+    "To add a rule: add it here with its cases, then bind it in tests/state/test_board_conformance.py.",
     "",
     "Cases pin AGREEMENT, not correctness. priority_rank returns the first matching label rather than the",
     "best one, so an issue labelled P1,P0 ranks 1 in both readers; that is recorded below as it behaves."

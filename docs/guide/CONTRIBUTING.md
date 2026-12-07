@@ -39,7 +39,7 @@ standalone members start at 11 and not earlier, and why an epic cannot resume mi
 **4. Ceremony is the failure mode, not sloppiness.** *A slow pipeline that gets skipped protects
 nothing.* Every addition must earn the tier it lands in. Prefer conditional over mandatory.
 
-> **Budget: the pipeline stays at or under 1122 lines** (1122 at 2026-09-21) — `shared/pipeline.md`
+> **Budget: the pipeline stays at or under 1122 lines** (1120 at 2026-12-07) — `shared/pipeline.md`
 > plus every `shared/pipeline/*.md`, summed. Not a style preference — attention per rule falls as the
 > rules grow, and a rule nobody reaches is worth less than no rule. Splitting one file into twenty
 > changes where a rule lives, not how many there are, so the budget counts the set. At the ceiling, an
@@ -116,10 +116,9 @@ skip a judgment — building, architecture, merging, promoting.
 | Branch/environment resolution | `shared/entry.md` |
 | A new standalone member | `skills/<name>/SKILL.md` + a row in both family tables. **Only worth it for Phase 0 or a phase ≥ 11** — the rest pass reasoning, which cannot be handed over |
 | A new **tool** (no phase) | Same, but it points at another tool rather than at `pipeline.md` — `launch-kill` reads `launch`'s Phase 2 for discovery. The no-copy rule is the same rule |
-| A per-type issue template | the `dev:create-*` member itself — templates are the only thing those three doors hold |
-| Dev Desk, the Mac app | `apps/desk/` — board rules mirror `scripts/dev.py` (ADR 0013) — change both |
-| A board rule either reader applies | `shared/board-rules.json` first, then bind it in BOTH conformance suites (ADR 0055). It is a registry: a rule named there with no binding fails both builds, which is how a rule added to one reader alone is caught |
-| Where the family is installed | `scripts/dev.py` (`ROOTS`/`FALLBACKS`) **and** `apps/desk/DeskCore/Sources/DeskCore/Local/InstallRoot.swift` — one per language, and nothing else in either may spell a root as a literal. ADR 0054 moved Claude Code's root and only the Python copy followed; six Swift literals then named a path a plugin install never creates |
+| A per-type issue template | `skills/create/SKILL.md` — one section per type |
+| A board rule either reader applies | `shared/board-rules.json` first, then bind it in `tests/state/test_board_conformance.py` (ADR 0055). It is a registry: a rule named there with no binding fails the suite |
+| Where the family is installed | `scripts/dev.py` (`ROOTS`/`FALLBACKS`) — nothing else may spell a root as a literal (ADR 0054) |
 | Entry routing | `SKILL.md` |
 
 Members are ~60-line doors into the pipeline. **A member that copies pipeline content is a bug** —

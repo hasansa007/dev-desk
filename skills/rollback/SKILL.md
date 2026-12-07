@@ -238,4 +238,4 @@ End the run by confirming production restoration and offering post-incident foll
 
 > "Rollback PR merged to `<prod>`. Revert is deploying to production.
 > Pre-prod synchronization branch created.
-> Would you like me to file a post-incident bug report via `/dev:create-bug` to investigate the root cause?"
+> Would you like me to file a post-incident bug report via `/dev:create bug` to investigate the root cause?"
