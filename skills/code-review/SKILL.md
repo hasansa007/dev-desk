@@ -10,6 +10,9 @@ description: >
   It is a GATE, not a report — a diff that has not passed here does not reach Phase 14.
   Trigger when the user says "review this branch", "code review", "review the diff", "run the
   review gate", "is this ready for a PR", or after `dev:docs` clears Phase 12.
+  Given an OPEN PR that has human review comments — "changes requested", "fix the PR comments",
+  "address the review", a pasted PR URL with a review on it — it runs its second mode instead:
+  Phase 15, the review cycle, which loops back into the merge gates and never forward.
 allowed-tools: [git, gh, rg, grep, Read, Agent]
 ---
 
@@ -48,6 +51,7 @@ afterwards. The engine owns the fan-out.
 | `--base=<ref>` | diff against this ref instead of the resolved base — a tag, a commit, a `baseline` branch | resolved base |
 | `--security` | force the security pass regardless of tier | on trigger only |
 | `--quick` | correctness only — skip spec-compliance, consistency, records and security | all passes |
+| `#N` or a PR URL with review comments | **review-cycle mode** — see *Human review on an open PR* at the end; Phases 2–8 do not run | — |
 
 ## Phase 2 — Resolve the repo and the diff
 
@@ -266,3 +270,61 @@ take-home). The spec table ran against a README's required behaviours; the engin
 their line numbers remapped; the ADRs in the diff went unread, and a design discussion afterwards found
 the ownership problem the review had split into four separate findings. Phases 4b's ownership lens and
 4c came from that run. The `--quick` path and the re-verification trigger are still designed, not observed.
+
+## Human review on an open PR — Phase 15, the review cycle
+
+The second mode, taken when the argument is an open PR with human review comments. It was the
+separate `dev:review` door until 2026-12-07.
+
+### This is a loop, not a stage
+
+Review comments arrive while the PR is still **OPEN**. This skill's last step is `push`, never
+`merge` — you re-enter Phase 14's pre-merge gates and go round again until the review is clean.
+
+```
+dev:pre-prod (Phase 14)  push → PR → gates → merge → PRE PROD
+                              ↑              │
+dev:code-review #N (15) ────┘  fix → push  │   ← loops back, never forward
+                                             ↓
+dev:prod     (Phase 16)              promote → PROD
+```
+
+It runs **before** pre prod, and long before any production promotion. If you reached for this
+after a prod release, you want a new branch and a fresh `/dev` run, not this.
+
+### Run
+
+1. Read `~/.claude/.dev-root/shared/entry.md` and apply it.
+2. Read `~/.claude/.dev-root/shared/pipeline/16-phase-15-review-cycle.md` → execute **Phase 15 — Review Cycle**.
+3. After the fixes land and are pushed, **return to Phase 14's pre-merge gates** — the diff
+   changed, so the review that was clean no longer is.
+
+### The protocol
+
+Follow `receiving-code-review` — technical rigor, not performative agreement:
+
+- **Restate each requirement in your own words** before touching anything
+- **Check it against the actual codebase** — a reviewer can be wrong about what the code does
+- **Push back with reasoning** when a suggestion breaks existing behavior, violates YAGNI, or
+  conflicts with established architecture. Agreeing with a wrong review costs more than the
+  disagreement does.
+- **Implement one item at a time**, with testing between
+
+### Guards
+
+- **New commits, never `git commit --amend`.** Reviewers need to see what changed since their pass.
+- **Never force-push** without an explicit request.
+- **Re-verify if logic changed.** Re-run the affected Phase 11 rows (`dev:verify`) — cosmetic-only
+  fixes (comments, imports, formatting) can skip it.
+- **Re-run the docs gate if the fixes touched a number, a decision or an env var** (`dev:docs`).
+  Review fixes are a classic way for an ADR to drift out of date silently.
+- Ask for confirmation before implementing: *"Here's the plan to address the review comments.
+  Proceed?"*
+
+### Next — ask, never stop flat
+
+Pushing is not the end; the diff changed, so the gates that were clean no longer are. End by naming
+the loop and asking (`entry.md` → *Never end silently*):
+
+> "3 comments addressed and pushed. The diff changed, so Phase 12 (docs) and Phase 13 (review) are
+> stale — re-running both, then `dev:pre-prod` merges. Continue?"
