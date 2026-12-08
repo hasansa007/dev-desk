@@ -84,7 +84,7 @@ runs Phase 15 instead: address each comment, push, and return to the merge gates
 | `/dev:launch-kill` | Stop this project's servers started by the launch workflow. |
 | `/dev:shots` | Capture screens from the running app. |
 | `/dev:comment-budget` | Report comments and docstrings that exceed the documentation budget. Add `--apply` to make changes. |
-| `/dev:atlas` | Draw a Mermaid diagram in Markdown where every box cites its file. Bare, it shows a menu: a flow's data path, the screen map, the architecture, check, or update a stale one. `check` and `update <name>` go straight there. |
+| `/dev:atlas` | Draw one map of the project's atlas: Mermaid in Markdown where every box cites its file, opened as a page with Map, Story and Cycle views. Bare, it shows a menu: a flow's data path, the screen map, the architecture, check, or update a stale one. `check` and `update <name>` go straight there. Older maps in `docs/diagrams/` still count. |
 
 ```text
 /dev:launch
@@ -110,7 +110,7 @@ works without it; when present, the doors use it instead of doing the same work 
 | `dev state checkpoint\|read\|verify` | Record which pipeline phase a branch reached; `verify` fails when the record disagrees with git. |
 | `dev project [--number N] [--apply]` | Mirror the computed board into a GitHub Project v2 board. Dry run unless `--apply`. |
 | `dev run <door> [args]` | Dispatch a door to an agent CLI for headless or CI use. Prints the command unless given `--execute`. |
-| `dev atlas check [files]` | Check that every box in `docs/atlas/*.md` cites a file and line range that exist. |
+| `dev atlas check [files]` | Check that every box in `docs/atlas/*.md` (and older `docs/diagrams/*.md`) cites a file and line range that exist. `dev diagram …` is the old name and still works. |
 | `dev atlas render <file> [--out page.html] [--offline]` | Write one offline HTML page for a diagram: Map, Story (the links played in order) and Cycle (open PRs, changes since drawn, stale sources); click a box for its code and sources on GitHub. `--offline` skips the PR lookup. |
 
 ```bash

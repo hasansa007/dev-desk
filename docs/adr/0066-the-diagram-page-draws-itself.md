@@ -34,6 +34,8 @@ a reader as much as an extra box, and readers follow one steady direction when t
 
 > Chosen by the developer, 2026-12-08: `dev:atlas`, over `dev:map`, `dev:pulse` and keeping `dev:diagram`.
 
+5. `scripts/vendor/` (Mermaid 11.17.2) is deleted: nothing uses it.
+
 ## Rejected
 
 - **Keep Mermaid's layout and restyle it.** The bends and crossings come from the layout, not the
