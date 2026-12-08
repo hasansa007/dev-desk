@@ -904,7 +904,7 @@ DIAGRAM_DIR = os.path.join("docs", "diagrams")
 _DIAGRAM_SKIP = ("subgraph", "end", "classDef", "class ", "style ", "linkStyle", "click ", "direction", "%%")
 _DIAGRAM_NODE = re.compile(r"(?<![\w-])([A-Za-z_]\w*(?:-\w+)*)\s*[\[\(\{]")
 _DIAGRAM_LABEL = re.compile(r'\|[^|]*\||"[^"]*"|\[[^\]]*\]|\([^)]*\)|\{[^}]*\}')
-_DIAGRAM_SRC = re.compile(r"^(?P<path>[^:]+?)(?::(?P<a>\d+)(?:-(?P<b>\d+))?)?$")
+DIAGRAM_SRC = re.compile(r"^(?P<path>[^:]+?)(?::(?P<a>\d+)(?:-(?P<b>\d+))?)?$")
 
 
 def diagram_parse(text: str) -> Tuple[List[str], Dict[str, List[str]], bool]:
@@ -955,7 +955,7 @@ def diagram_problems(path: str, root: str) -> List[str]:
         if not sources:
             out.append("node `%s` cites nothing" % n)
         for src in sources:
-            m = _DIAGRAM_SRC.match(src)
+            m = DIAGRAM_SRC.match(src)
             rel = m.group("path") if m else src
             full = os.path.join(root, rel)
             if not os.path.exists(full):
@@ -972,6 +972,125 @@ def diagram_problems(path: str, root: str) -> List[str]:
                 if a < 1 or b < a or b > total:
                     out.append("node `%s`: %s has %d lines, cited %d-%d" % (n, rel, total, a, b))
     return out
+
+
+MERMAID_JS = os.path.join("vendor", "mermaid-11.17.2.min.js")
+VIEWER = "diagram-viewer.html"
+
+
+def _inline_md(text: str) -> str:
+    out = html_escape(text)
+    out = re.sub(r"`([^`]+)`", r"<code>\1</code>", out)
+    return re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", out)
+
+
+def _md_to_html(md: str) -> str:
+    """Enough Markdown for a diagram's notes: headings, paragraphs, lists, tables, code spans."""
+    out: List[str] = []
+    for block in re.split(r"\n\s*\n", md.strip()):
+        lines = [l for l in block.splitlines() if l.strip()]
+        if not lines:
+            continue
+        if lines[0].startswith("#"):
+            level = min(len(lines[0]) - len(lines[0].lstrip("#")) + 1, 4)
+            out.append("<h%d>%s</h%d>" % (level, _inline_md(lines[0].lstrip("#").strip()), level))
+            lines = lines[1:]
+            if not lines:
+                continue
+        if all(l.lstrip().startswith(("- ", "* ")) for l in lines):
+            out.append("<ul>" + "".join("<li>%s</li>" % _inline_md(l.lstrip()[2:]) for l in lines) + "</ul>")
+        elif all(l.strip().startswith("|") for l in lines):
+            rows = [[c.strip() for c in l.strip().strip("|").split("|")] for l in lines
+                    if not set(l.strip().strip("|")) <= set("-:| ")]
+            head, body = rows[0], rows[1:]
+            out.append("<table><tr>%s</tr>%s</table>" % (
+                "".join("<th>%s</th>" % _inline_md(c) for c in head),
+                "".join("<tr>%s</tr>" % "".join("<td>%s</td>" % _inline_md(c) for c in r) for r in body)))
+        else:
+            out.append("<p>%s</p>" % _inline_md(" ".join(l.strip() for l in lines)))
+    return "\n".join(out)
+
+
+def html_escape(text: str) -> str:
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def diagram_render(path: str, root: str, slug: Optional[str] = None) -> str:
+    """One self-contained HTML page for a diagram file: the drawing, its sources per box, its notes."""
+    with open(path, encoding="utf-8") as fh:
+        text = fh.read()
+    nodes, evidence, _ = diagram_parse(text)
+    front = {}
+    m = re.match(r"---\n(.*?)\n---\n", text, re.S)
+    if m:
+        for line in m.group(1).splitlines():
+            if ":" in line:
+                k, v = line.split(":", 1)
+                front[k.strip()] = v.strip()
+    body = text[m.end():] if m else text
+    title_m = re.search(r"^# (.+)$", body, re.M)
+    title = title_m.group(1).strip() if title_m else os.path.splitext(os.path.basename(path))[0]
+    block = re.search(r"```mermaid\n(.*?)```", body, re.S)
+    source = block.group(1) if block else ""
+    after = body[block.end():] if block else body
+    notes = after.split("\n## Evidence", 1)
+    notes_md = notes[0] + ("\n\n## Evidence" + notes[1] if len(notes) > 1 else "")
+
+    labels, kinds = {}, {}
+    for line in source.splitlines():
+        for nid, opener, lab in re.findall(r"(?<![\w-])([A-Za-z_]\w*(?:-\w+)*)\s*([\[\(\{]+)([^\]\)\}]*)", line):
+            labels.setdefault(nid, lab.strip().strip('"') or nid)
+            # The shape says what a box is: a cylinder stores, a rounded box runs, a diamond decides.
+            kinds.setdefault(nid, "store" if opener.startswith("[(") else "decide" if opener.startswith("{")
+                             else "run" if opener.startswith("(") else "plain")
+    sha = front.get("drawn-at") or head_sha(root) or ""
+    def link(src: str) -> Dict[str, str]:
+        sm = DIAGRAM_SRC.match(src)
+        rel = sm.group("path") if sm else src
+        url = ""
+        if slug and sha:
+            url = "https://github.com/%s/%s/%s/%s" % (slug, "tree" if os.path.isdir(os.path.join(root, rel)) else "blob", sha, rel)
+            if sm and sm.group("a"):
+                url += "#L%s" % sm.group("a") + ("-L%s" % sm.group("b") if sm.group("b") else "")
+        return {"text": src, "url": url}
+
+    problems = diagram_problems(path, root)
+    data = {
+        "source": source,
+        "nodes": [{"id": n, "label": labels.get(n, n), "kind": kinds.get(n, "plain")} for n in nodes],
+        "evidence": {n: [link(x) for x in srcs] for n, srcs in evidence.items()},
+        "problems": problems,
+    }
+    meta = []
+    if front.get("kind"):
+        meta.append(html_escape(front["kind"]))
+    if sha:
+        meta.append("drawn at <code>%s</code>" % html_escape(sha[:10]))
+    if slug:
+        meta.append(html_escape(slug))
+    meta.append("%d boxes" % len(nodes))
+    meta.append('<span class="badge ok">every source checked</span>' if not problems
+                else '<span class="badge bad">%d stale source%s</span>' % (len(problems), "" if len(problems) == 1 else "s"))
+    here = os.path.dirname(os.path.abspath(__file__))
+    with open(os.path.join(here, VIEWER), encoding="utf-8") as fh:
+        page = fh.read()
+    with open(os.path.join(here, MERMAID_JS), encoding="utf-8") as fh:
+        mermaid_js = fh.read().replace("</script", "<\\/script")
+    payload = json.dumps(data).replace("</", "<\\/")
+    for key, value in (("__TITLE__", html_escape(title)), ("__META__", " · ".join(meta)),
+                       ("__NOTES__", _md_to_html(notes_md)), ("__DATA__", payload), ("__MERMAID__", mermaid_js)):
+        page = page.replace(key, value)
+    return page
+
+
+def cmd_diagram_render(args) -> int:
+    root = repo_root() or os.getcwd()
+    out = args.out or os.path.splitext(args.file)[0] + ".html"
+    page = diagram_render(args.file, root, remote_slug(root))
+    with open(out, "w", encoding="utf-8") as fh:
+        fh.write(page)
+    print(out)
+    return 0
 
 
 def cmd_diagram(args) -> int:
@@ -1046,6 +1165,10 @@ def build_parser() -> argparse.ArgumentParser:
     ac = asub.add_parser("check", help="check docs/diagrams/*.md, or the files given")
     ac.add_argument("files", nargs="*")
     ac.set_defaults(func=cmd_diagram)
+    ar_r = asub.add_parser("render", help="write one self-contained HTML page for a diagram")
+    ar_r.add_argument("file")
+    ar_r.add_argument("--out", help="where the page goes; default: beside the .md, as .html")
+    ar_r.set_defaults(func=cmd_diagram_render)
 
     dr = sub.add_parser("doctor", help="check the environment this family needs")
     dr.set_defaults(func=cmd_doctor)

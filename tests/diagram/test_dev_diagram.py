@@ -10,7 +10,11 @@ import unittest
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
 sys.path.insert(0, REPO_ROOT)
 
-from scripts.dev import diagram_parse, diagram_problems  # noqa: E402
+import hashlib  # noqa: E402
+import json  # noqa: E402
+import re  # noqa: E402
+
+from scripts.dev import MERMAID_JS, diagram_parse, diagram_problems, diagram_render  # noqa: E402
 
 DIAGRAM = """---
 type: diagram
@@ -91,6 +95,50 @@ class Check(unittest.TestCase):
     def test_a_description_only_diagram_skips_evidence(self):
         text = DIAGRAM.replace("kind: dataflow", "kind: dataflow\nevidence: none").split("## Evidence")[0]
         self.assertEqual(self.check(text), [])
+
+
+class Render(Check):
+    def page(self, text=DIAGRAM, slug="o/r"):
+        with open(self.path, "w") as fh:
+            fh.write(text)
+        return diagram_render(self.path, self.root, slug)
+
+    def data(self, page):
+        return json.loads(re.search(r'<script id="data" type="application/json">(.*?)</script>', page, re.S).group(1))
+
+    def test_every_box_carries_its_sources_and_a_github_link(self):
+        d = self.data(self.page(DIAGRAM.replace("kind: dataflow", "kind: dataflow\ndrawn-at: abc123")))
+        self.assertEqual([n["id"] for n in d["nodes"]], ["ui", "api", "db"])
+        self.assertEqual(d["evidence"]["api"][0]["url"], "https://github.com/o/r/blob/abc123/src/api.txt#L2-L3")
+        self.assertEqual(d["evidence"]["db"][1]["url"], "https://github.com/o/r/tree/abc123/src")
+        self.assertEqual(d["problems"], [])
+
+    def test_shapes_become_kinds(self):
+        kinds = {n["id"]: n["kind"] for n in self.data(self.page())["nodes"]}
+        self.assertEqual(kinds, {"ui": "plain", "api": "run", "db": "store"})
+
+    def test_no_remote_means_no_links_not_wrong_ones(self):
+        d = self.data(self.page(slug=None))
+        self.assertEqual(d["evidence"]["ui"][0]["url"], "")
+
+    def test_a_stale_source_shows_on_the_page(self):
+        os.remove(os.path.join(self.root, "src", "ui.txt"))
+        page = self.page()
+        self.assertIn("1 stale source", page)
+        self.assertEqual(self.data(page)["problems"], ["node `ui`: src/ui.txt does not exist"])
+
+    def test_the_page_is_self_contained_and_escapes_its_text(self):
+        page = self.page(DIAGRAM.replace("# Build", "# Build <script>x</script>"))
+        self.assertNotIn("<script>x</script>", page)
+        self.assertNotIn("https://cdn", page)
+        self.assertEqual(page.count("</script>"), 3)  # data, mermaid, viewer: nothing inside closes one early
+
+    def test_the_vendored_mermaid_is_the_one_recorded(self):
+        path = os.path.join(REPO_ROOT, "scripts", MERMAID_JS)
+        with open(path, "rb") as fh:
+            digest = hashlib.sha256(fh.read()).hexdigest()
+        with open(os.path.join(REPO_ROOT, "scripts", "vendor", "README.md")) as fh:
+            self.assertIn(digest, fh.read())
 
 
 if __name__ == "__main__":

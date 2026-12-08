@@ -111,6 +111,7 @@ works without it; when present, the doors use it instead of doing the same work 
 | `dev project [--number N] [--apply]` | Mirror the computed board into a GitHub Project v2 board. Dry run unless `--apply`. |
 | `dev run <door> [args]` | Dispatch a door to an agent CLI for headless or CI use. Prints the command unless given `--execute`. |
 | `dev diagram check [files]` | Check that every box in `docs/diagrams/*.md` cites a file and line range that exist. |
+| `dev diagram render <file> [--out page.html]` | Write one offline HTML page for a diagram: coloured by shape, zoom and pan, light and dark, click a box for its sources on GitHub. |
 
 ```bash
 python3 ~/.claude/.dev-root/scripts/dev.py doctor

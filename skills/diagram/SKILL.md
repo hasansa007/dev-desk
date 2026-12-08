@@ -11,7 +11,7 @@ description: >
   this fits together", "data flow diagram", "map the screens", "ui map", "architecture diagram",
   "visualize the codebase", "make a diagram for the deck", "check the diagrams", "update the diagram".
 argument-hint: "[dataflow|ui|architecture|check|update] <target>"
-allowed-tools: [git, rg, python3]
+allowed-tools: [git, rg, python3, open]
 ---
 
 # diagram — draw the system, and cite every box
@@ -142,6 +142,18 @@ Rules for the block, because the checker reads it:
 
 - **Give every node an id and a label once**: `id[Label]`, `id(Label)`, `id[(Label)]`, `id{Label}`.
   Ids are letters, digits, `_` and `-`. Edges may then use the bare id.
+- **The shape says what the box is**, and the rendered page colours it by shape:
+
+  | Shape | Means | Example |
+  |---|---|---|
+  | `id(Label)` rounded, blue | something that **runs**: a module, a service, a worker, a job | `worker(Transcode worker)` |
+  | `id[(Label)]` cylinder, amber | something that **stores**: a database, a file, a cache, a queue, a sheet | `queue[(Job queue)]` |
+  | `id{Label}` diamond, purple | a **decision** that sends data one way or another, and only that | `door{Which backend?}` |
+  | `id[Label]` plain | a person, a screen, or something outside the system | `upload[Upload a video]` |
+
+  A debouncer or a cache is not a decision: it runs or it stores. Pick the shape by what the code does.
+- No `click` lines and no `style`/`classDef`: the page adds colour and click-through itself, and GitHub
+  ignores clicks.
 - **Every node has one Evidence row**, and every Evidence row is a node. A source is a repo-relative
   path, a folder, or `path:start-end`; several are comma-separated. Cite the lines you read, not the
   whole file, when the node is one part of a big file.
@@ -159,7 +171,18 @@ python3 ~/.claude/.dev-root/scripts/dev.py diagram check docs/diagrams/<name>.md
 
 `ok` means every cited file and line range exists in the tree now. `STALE` lists each broken
 citation: fix the row, or the node, and run it again. **Never hand back a diagram that does not
-pass.** Then re-assert that HEAD did not move while you read:
+pass.** Then render the page, into `$SCRATCH` unless `--out` was given:
+
+```bash
+python3 ~/.claude/.dev-root/scripts/dev.py diagram render docs/diagrams/<name>.md --out "$SCRATCH/<name>.html"
+open "$SCRATCH/<name>.html"      # macOS; xdg-open on Linux. Only when the developer is at the machine
+```
+
+One self-contained HTML file: the drawing coloured by shape, zoom and pan, light and dark, and a side
+panel where a click on any box lists its sources, each linked to GitHub at the `drawn-at` commit. It
+works offline (Mermaid is bundled in `scripts/vendor/`, nothing is fetched). It is ~3.6 MB, so it is not
+committed by default: the Markdown file is the source, and the page can be rebuilt from it at any time.
+Re-assert that HEAD did not move while you read:
 
 ```bash
 [ "$(git rev-parse HEAD)" = "$SHA" ] || echo "HEAD moved: re-read the cited files"
@@ -168,8 +191,8 @@ pass.** Then re-assert that HEAD did not move while you read:
 Close by naming the decision (`entry.md` → *Never end silently*):
 
 > "Drew `docs/diagrams/<name>.md` on `<branch>` at `<sha>`: N nodes, all cited, `dev diagram check`
-> passes. It is in the tree, uncommitted. Landing it makes it `dev:docs`'s to keep current. Commit it,
-> or drop it?"
+> passes. The page is at `<path>.html`. The Markdown is in the tree, uncommitted. Landing it makes it
+> `dev:docs`'s to keep current. Commit it, or drop it?"
 
 ## Rules
 
@@ -183,8 +206,8 @@ Close by naming the decision (`entry.md` → *Never end silently*):
 | | |
 |---|---|
 | The check proves the citations, not the shape | It catches a moved or deleted file and a line range past the end. It cannot tell that an edge is wrong while every file still exists, or that a cited range shifted inside a file. That still needs a reader |
-| Mermaid syntax is not validated here | GitHub shows a render error in place of a broken block. Preview the file once before handing it back when you can |
-| Exported images carry no evidence | The Markdown file is the artifact; a screenshot of it is not |
+| Mermaid syntax is not validated by `check` | The rendered page shows Mermaid's own error in place of a broken block, so render before handing back |
+| Exported images carry no evidence | The Markdown file is the source and the page is its view; a screenshot of either carries no sources |
 
 ## History
 
