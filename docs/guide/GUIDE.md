@@ -73,7 +73,7 @@ The workflow is Markdown. Installed as a Claude Code **plugin**, the four hooks 
 - Adapt Claude Code hooks to the host agent when equivalent enforcement is needed.
 - Provide the project's build and verification tools. Optional integrations are described in the relevant procedures.
 - Findings can inspect flows sequentially when subagents are unavailable.
-- Diagrams are Mermaid in Markdown; nothing to install.
+- `dev:atlas` maps are Mermaid in Markdown, and `dev atlas render` opens one as a page that draws itself; nothing to install.
 
 After installation, reload skills or restart the agent and check its loaded skill list.
 

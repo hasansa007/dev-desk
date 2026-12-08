@@ -221,7 +221,7 @@ Close by naming the decision (`entry.md` → *Never end silently*):
 | | |
 |---|---|
 | The check proves the citations, not the shape | It catches a moved or deleted file and a line range past the end. It cannot tell that an edge is wrong while every file still exists, or that a cited range shifted inside a file. That still needs a reader |
-| Mermaid syntax is not validated by `check` | The rendered page shows Mermaid's own error in place of a broken block, so render before handing back |
+| Mermaid syntax is not validated by `check` | The page reads the block itself and skips a line it cannot read, so count the boxes and links on the rendered page against the block before handing back |
 | Exported images carry no evidence | The Markdown file is the source and the page is its view; a screenshot of either carries no sources |
 
 ## History

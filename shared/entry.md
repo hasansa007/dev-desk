@@ -268,7 +268,7 @@ simply be missing after a clone, taking mobile verification down with it.
 
 **Nothing third-party is fetched at run time.** `dev:atlas` writes Mermaid inside Markdown, which
 GitHub and most editors render, checks its citations with `dev atlas check`, and renders an offline
-page with `dev atlas render`, which lays the diagram out itself and ships no third-party code
+page with `dev atlas render`, which lays the map out itself and ships no third-party code
 (ADR 0066). It replaced `dev:arch` and its run-time download of Archify on
 2026-12-08 (ADR 0065).
 

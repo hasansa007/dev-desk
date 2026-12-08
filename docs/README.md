@@ -22,4 +22,4 @@ What each folder holds. Open the repo root in Obsidian for the same docs as tabl
 - [`validation/`](validation/) — the bootstrap validation and root-cause reports of 2026-09-09/10.
 - [`design/`](design/) — the app's design brief and HTML mockups.
 
-**Generated** — `diagrams/`: Mermaid diagrams written by `dev:atlas`, each box citing its file, checked by `dev:docs` (none committed yet). [`assets/`](assets/): images.
+**Generated** — `atlas/`: maps written by `dev:atlas` (Mermaid in Markdown), each box citing its file, checked by `dev:docs` (none committed yet). [`assets/`](assets/): images.
