@@ -1,20 +1,23 @@
 ---
-name: diagram
+name: atlas
 description: >
-  Draws a diagram of a system as a Mermaid block in Markdown, where every box cites the real file
-  it stands for, and checks those citations with `dev diagram check`. Types: dataflow (the default),
+  Draws one map of the project's atlas: a Mermaid block in Markdown where every box cites the real
+  file it stands for, checked with `dev atlas check` and opened as a page (Map, Story, Cycle) with
+  `dev atlas render`. Types: dataflow (the default),
   ui (a map of the app's screens, when it has a visual side) and architecture (only when asked).
-  Lands one file, `docs/diagrams/<name>.md`, which GitHub, Obsidian and most editors render as is.
+  Lands one file, `docs/atlas/<name>.md` (older maps in `docs/diagrams/` still count), which GitHub,
+  Obsidian and most editors render as is.
   No third-party renderer, nothing to install.
   Declines to draw a target too small to need a diagram.
   Trigger on: "draw the architecture", "map this system", "diagram the pipeline", "show me how
   this fits together", "data flow diagram", "map the screens", "ui map", "architecture diagram",
-  "visualize the codebase", "make a diagram for the deck", "check the diagrams", "update the diagram".
+  "visualize the codebase", "make a diagram for the deck", "check the diagrams", "update the diagram",
+  "atlas", "open the atlas".
 argument-hint: "[dataflow|ui|architecture|check|update] <target>"
 allowed-tools: [git, rg, python3, open]
 ---
 
-# diagram — draw the system, and cite every box
+# atlas — map the system, and cite every box
 
 A **tool**, not a phase. It maps to no phase number, takes a target (a repo, a subsystem, a diff,
 or a plain description), and returns one Markdown file. It never edits code and never files an issue.
@@ -39,8 +42,8 @@ after the checkout's folder and say so.
 **No argument → show the menu and stop for an answer.** Build it from the repo, do not read code yet:
 
 ```bash
-ls docs/diagrams/*.md 2>/dev/null                              # what exists
-python3 ~/.claude/.dev-root/scripts/dev.py diagram check       # what is stale
+ls docs/atlas/*.md 2>/dev/null                              # what exists
+python3 ~/.claude/.dev-root/scripts/dev.py atlas check       # what is stale
 sed -n 's/^- \([^—]*\).*/\1/p' docs/flows.md 2>/dev/null       # the flows, by name
 ```
 
@@ -48,7 +51,7 @@ sed -n 's/^- \([^—]*\).*/\1/p' docs/flows.md 2>/dev/null       # the flows, by
 > 1. **A flow's data path** — <the flows from `docs/flows.md`, numbered 1a, 1b…; or "name one" when there is no list>
 > 2. **Screen map** — every screen and how a user moves between them *(only when the repo has views, pages or routes)*
 > 3. **Architecture overview** — the parts of the system and how they connect
-> 4. **Check the diagrams** — <N> in `docs/diagrams/`, <M> stale *(only when there are any)*
+> 4. **Check the diagrams** — <N> in `docs/atlas/`, <M> stale *(only when there are any)*
 > 5. **Update a stale diagram** — <each STALE file> *(only when one is stale)*
 
 Leave out a line that does not apply rather than offering it disabled. Take a number, a flow's
@@ -60,9 +63,9 @@ letter, or words, and go on as if that had been the argument.
 |---|---|---|
 | A target (`the build pipeline`, `web/app/lib`, a flow name, a description) | what to draw | asked by the menu |
 | `dataflow` · `ui` · `architecture` | force the type | `dataflow`; `ui` only when the repo has screens; `architecture` only when asked by name |
-| `check` | run `dev diagram check` over `docs/diagrams/`, report, and stop. Read-only | — |
+| `check` | run `dev atlas check` over `docs/atlas/`, report, and stop. Read-only | — |
 | `update <name>` | redraw one existing diagram: keep its type and title, re-read its cited files, fix its nodes and Evidence, then Phase 5 | the stale ones, if only one |
-| `--out <path>` | where the file lands | `docs/diagrams/<name>.md` in the invoked repo |
+| `--out <path>` | where the file lands | `docs/atlas/<name>.md` in the invoked repo |
 | `--scratch` | keep it out of the tree, a throwaway look | off |
 
 **Write into `$SCRATCH` instead, never a guessed path in the tree, when:**
@@ -70,7 +73,7 @@ letter, or words, and go on as if that had been the argument.
 - `docs/` is git-ignored (`git check-ignore -q docs/`). A file under an ignored folder looks
   committed and is not. A `docs/` that does not exist yet is **not** ignored: create it.
 - `--scratch` was passed.
-- The target is **another** repo. `docs/diagrams/` is for the invoked repo's own system.
+- The target is **another** repo. `docs/atlas/` is for the invoked repo's own system.
 
 **Name the flows.** Read `docs/flows.md` first when the repo has one: one bullet per flow,
 `- <Name> — also: <other names>`. Use its names for a dataflow's flows and a ui map's screens. A
@@ -114,7 +117,7 @@ One file, this shape:
 
 ````markdown
 ---
-type: diagram
+type: atlas
 kind: dataflow
 drawn-at: <full SHA>
 ---
@@ -142,14 +145,16 @@ Rules for the block, because the checker reads it:
 
 - **Give every node an id and a label once**: `id[Label]`, `id(Label)`, `id[(Label)]`, `id{Label}`.
   Ids are letters, digits, `_` and `-`. Edges may then use the bare id.
+- **Say what a box does under its name** with `<br>`: `store(Data store<br>src/data/store.js)`. The page
+  shows the first part as the title and the rest as a smaller line under it.
 - **The shape says what the box is**, and the rendered page colours it by shape:
 
   | Shape | Means | Example |
   |---|---|---|
-  | `id(Label)` rounded, blue | something that **runs**: a module, a service, a worker, a job | `worker(Transcode worker)` |
-  | `id[(Label)]` cylinder, amber | something that **stores**: a database, a file, a cache, a queue, a sheet | `queue[(Job queue)]` |
-  | `id{Label}` diamond, purple | a **decision** that sends data one way or another, and only that | `door{Which backend?}` |
-  | `id[Label]` plain | a person, a screen, or something outside the system | `upload[Upload a video]` |
+  | `id(Label)` rounded, green | something that **runs**: a module, a service, a worker, a job | `worker(Transcode worker)` |
+  | `id[(Label)]` cylinder, purple | something that **stores**: a database, a file, a cache, a queue, a sheet | `queue[(Job queue)]` |
+  | `id{Label}` diamond, red | a **decision** that sends data one way or another, and only that | `door{Which backend?}` |
+  | `id[Label]` plain, cyan | a person, a screen, or something outside the system | `upload[Upload a video]` |
 
   A debouncer or a cache is not a decision: it runs or it stores. Pick the shape by what the code does.
 - No `click` lines and no `style`/`classDef`: the page adds colour and click-through itself, and GitHub
@@ -166,7 +171,7 @@ Rules for the block, because the checker reads it:
 ## Phase 5 — Check, then hand back
 
 ```bash
-python3 ~/.claude/.dev-root/scripts/dev.py diagram check docs/diagrams/<name>.md
+python3 ~/.claude/.dev-root/scripts/dev.py atlas check docs/atlas/<name>.md
 ```
 
 `ok` means every cited file and line range exists in the tree now. `STALE` lists each broken
@@ -174,14 +179,24 @@ citation: fix the row, or the node, and run it again. **Never hand back a diagra
 pass.** Then render the page, into `$SCRATCH` unless `--out` was given:
 
 ```bash
-python3 ~/.claude/.dev-root/scripts/dev.py diagram render docs/diagrams/<name>.md --out "$SCRATCH/<name>.html"
+python3 ~/.claude/.dev-root/scripts/dev.py atlas render docs/atlas/<name>.md --out "$SCRATCH/<name>.html"   # --offline: no PR lookup
 open "$SCRATCH/<name>.html"      # macOS; xdg-open on Linux. Only when the developer is at the machine
 ```
 
-One self-contained HTML file: the drawing coloured by shape, zoom and pan, light and dark, and a side
-panel where a click on any box lists its sources, each linked to GitHub at the `drawn-at` commit. It
-works offline (Mermaid is bundled in `scripts/vendor/`, nothing is fetched). It is ~3.6 MB, so it is not
-committed by default: the Markdown file is the source, and the page can be rebuilt from it at any time.
+One self-contained HTML file (~100 KB) that draws the diagram itself, with no Mermaid inside:
+
+- **Map**: one icon tile per box, coloured by shape, in left-to-right order of the links, the diagram's
+  `subgraph`s as lanes, the lines straight or with square corners. Hover a box to light up its links.
+- **Story**: plays the links one at a time, in the order they are written in the block, with the
+  link's label as the caption. **Write the links in the order the data really moves.**
+- **Cycle**: rings the boxes that an open PR changes (read with `gh`), that changed after `drawn-at`
+  (`git log`), or whose source is stale. `--offline` skips the PR lookup.
+- Click a box: a panel with tabs. Overview (what feeds it, what it feeds, open work, commits since the
+  drawing), Code (the cited lines, with a chip per function that jumps to it), Sources (each one, with
+  its GitHub link at `drawn-at`).
+
+Notes under the diagram open from the notes button. The page is not committed by default: the
+Markdown file is the source, and the page can be rebuilt from it at any time.
 Re-assert that HEAD did not move while you read:
 
 ```bash
@@ -190,7 +205,7 @@ Re-assert that HEAD did not move while you read:
 
 Close by naming the decision (`entry.md` → *Never end silently*):
 
-> "Drew `docs/diagrams/<name>.md` on `<branch>` at `<sha>`: N nodes, all cited, `dev diagram check`
+> "Drew `docs/atlas/<name>.md` on `<branch>` at `<sha>`: N nodes, all cited, `dev atlas check`
 > passes. The page is at `<path>.html`. The Markdown is in the tree, uncommitted. Landing it makes it
 > `dev:docs`'s to keep current. Commit it, or drop it?"
 

@@ -900,10 +900,17 @@ def cmd_doctor(args) -> int:
 
 # ---------------------------------------------------------------- diagram check
 
-DIAGRAM_DIR = os.path.join("docs", "diagrams")
-_DIAGRAM_SKIP = ("subgraph", "end", "classDef", "class ", "style ", "linkStyle", "click ", "direction", "%%")
-_DIAGRAM_NODE = re.compile(r"(?<![\w-])([A-Za-z_]\w*(?:-\w+)*)\s*[\[\(\{]")
-_DIAGRAM_LABEL = re.compile(r'\|[^|]*\||"[^"]*"|\[[^\]]*\]|\([^)]*\)|\{[^}]*\}')
+DIAGRAM_DIR = os.path.join("docs", "atlas")
+DIAGRAM_DIRS = (DIAGRAM_DIR, os.path.join("docs", "diagrams"))   # docs/diagrams: where dev:diagram put them before ADR 0066
+DIAGRAM_SKIP = {"subgraph", "end", "classDef", "class", "style", "linkStyle", "click", "direction"}
+
+
+def _diagram_skip(line: str) -> bool:
+    """A Mermaid line that declares no box: a group, a style, a comment."""
+    words = line.split()
+    return not words or words[0] in DIAGRAM_SKIP or words[0].startswith("%%")
+_DIAGRAM_NODE = re.compile(r"(?<![\w-])([A-Za-z_]\w*(?:-\w+)*)\s*(?:[\[\(\{]|>(?=[^\]]*\]))")
+_DIAGRAM_LABEL = re.compile(r'\|[^|]*\||"[^"]*"|\[[^\]]*\]|\([^)]*\)|\{[^}]*\}|(?<=\w)>[^\]]*\]')
 DIAGRAM_SRC = re.compile(r"^(?P<path>[^:]+?)(?::(?P<a>\d+)(?:-(?P<b>\d+))?)?$")
 
 
@@ -915,7 +922,7 @@ def diagram_parse(text: str) -> Tuple[List[str], Dict[str, List[str]], bool]:
         if line.strip().startswith("```"):
             in_block = (not in_block) and line.strip()[3:].strip() == "mermaid"
             continue
-        if not in_block or line.strip().startswith(_DIAGRAM_SKIP):
+        if not in_block or _diagram_skip(line):
             continue
         # Blank the labels first, so a word inside one is never read as a node.
         for n in _DIAGRAM_NODE.findall(_DIAGRAM_LABEL.sub(lambda m: m.group(0)[0] + m.group(0)[-1], line)):
@@ -974,7 +981,6 @@ def diagram_problems(path: str, root: str) -> List[str]:
     return out
 
 
-MERMAID_JS = os.path.join("vendor", "mermaid-11.17.2.min.js")
 VIEWER = "diagram-viewer.html"
 
 
@@ -1015,8 +1021,99 @@ def html_escape(text: str) -> str:
     return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
 
 
-def diagram_render(path: str, root: str, slug: Optional[str] = None) -> str:
-    """One self-contained HTML page for a diagram file: the drawing, its sources per box, its notes."""
+SNIPPET_LINES = 80
+DIAGRAM_BOX = re.compile(r'(?<![\w-])([A-Za-z_]\w*(?:-\w+)*)\s*(\[\(|\(\[|\(\(|\[\[|\{\{|\[|\(|\{|>)("[^"]*"|[^\]\)\}"]*)[\]\)\}]+')
+# One link between boxes: `-->`, `---`, `-.->`, `==>`, or text in the middle (`-- reads -->`), then an optional |label|.
+DIAGRAM_LINK = re.compile(r'\s*(?:--\s+([^|>]+?)\s+-->|-\.\s+([^|>]+?)\s+\.->|==\s+([^|>]+?)\s+==>'
+                          r'|<?(?:-{2,}|={2,}|-\.+-)[>ox]?)\s*(?:\|([^|]*)\|)?\s*')
+
+
+def diagram_graph(source: str) -> Dict[str, object]:
+    """The Mermaid block as data: boxes (title, what it does, kind, group), links in the order written, groups."""
+    nodes: Dict[str, Dict[str, str]] = {}
+    order: List[str] = []
+    edges: List[Dict[str, str]] = []
+    groups: List[Dict[str, object]] = []
+    stack: List[Dict[str, object]] = []
+
+    def box(m) -> str:
+        nid, opener, label = m.group(1), m.group(2), m.group(3).strip().strip('"')
+        if nodes.get(nid, {}).get("bare"):   # used bare in a link first, declared later: the declaration wins
+            del nodes[nid]
+            order.remove(nid)
+        if nid not in nodes:
+            # The shape says what a box is: a cylinder stores, a rounded box runs, a diamond decides.
+            kind = ("store" if opener == "[(" else "decide" if opener.startswith("{")
+                    else "run" if opener.startswith("(") or opener == "[[" else "plain")
+            parts = [x.strip() for x in re.split(r"<br\s*/?>", label) if x.strip()] or [nid]
+            nodes[nid] = {"id": nid, "title": parts[0], "sub": " · ".join(parts[1:]), "kind": kind,
+                          "group": stack[-1]["id"] if stack else ""}
+            order.append(nid)
+            if stack:
+                stack[-1]["nodes"].append(nid)
+        return nid
+
+    for raw in source.splitlines():
+        line = raw.strip()
+        words = line.split()
+        if not words or words[0].startswith("%%") or words[0] in ("flowchart", "graph"):
+            continue
+        if words[0] == "subgraph":
+            m = re.match(r'subgraph\s+([\w-]+)?\s*(?:\[(.*)\]|"(.*)")?\s*$', line)
+            gid = (m.group(1) if m and m.group(1) else "g%d" % len(groups))
+            label = ((m.group(2) or m.group(3)) if m else None) or gid
+            g = {"id": gid, "label": label.strip().strip('"'), "nodes": []}  # type: Dict[str, object]
+            groups.append(g)
+            stack.append(g)
+            continue
+        if words[0] == "end":
+            if stack:
+                stack.pop()
+            continue
+        if _diagram_skip(line):
+            continue
+        line = re.sub(r":::[\w-]+", "", line).rstrip(";").strip()   # a class suffix and a closing `;` are not boxes
+        pieces = re.split(r"(\|[^|]*\|)", line)   # an edge label |...| is text, never a box
+        flat = "".join(pc if pc.startswith("|") else DIAGRAM_BOX.sub(box, pc) for pc in pieces)
+        parts = DIAGRAM_LINK.split(flat)
+        # split() gives: ids, then 4 captured label slots, then ids, ...
+        ends = [[x.strip() for x in parts[i].split("&") if x.strip()] for i in range(0, len(parts), 5)]
+        labels = [next((x for x in parts[i + 1:i + 5] if x), "") for i in range(0, len(parts) - 1, 5)]
+        for i, label in enumerate(labels):
+            for a in ends[i]:
+                for b in ends[i + 1]:
+                    for nid in (a, b):
+                        if nid not in nodes and re.match(r"^[A-Za-z_][\w-]*$", nid):
+                            nodes[nid] = {"id": nid, "title": nid, "sub": "", "kind": "plain",
+                                          "group": stack[-1]["id"] if stack else "", "bare": "1"}
+                            order.append(nid)
+                    if a in nodes and b in nodes:
+                        edges.append({"from": a, "to": b, "label": label.strip().strip('"')})
+    return {"nodes": [nodes[n] for n in order], "edges": edges, "groups": groups}
+
+
+def _diagram_drift(root: str, sha: str, paths: List[str]) -> List[str]:
+    """Commits after the drawing that touched these paths, newest first: what may have moved under the box."""
+    if not re.match(r"^[0-9a-fA-F]{4,40}$", sha or "") or not paths or not repo_root(root):
+        return []   # a drawn-at that is not a sha is never handed to git, where `-x` would read as an option
+    code, out = run(["git", "log", "--format=%h %s", "%s..HEAD" % sha, "--"] + paths, root)
+    return out.splitlines()[:20] if code == 0 and out else []
+
+
+def diagram_open_prs(slug: str) -> List[Dict[str, object]]:
+    """Open pull requests and the files each one changes, read with gh; empty when gh is missing or offline."""
+    pulls = _gh_json(["api", "repos/%s/pulls?state=open&per_page=30" % slug]) or []
+    out = []
+    for pr in pulls if isinstance(pulls, list) else []:
+        files = _gh_json(["api", "repos/%s/pulls/%d/files?per_page=100" % (slug, pr["number"])]) or []
+        out.append({"number": pr["number"], "title": pr.get("title", ""), "url": pr.get("html_url", ""),
+                    "files": [f["filename"] for f in files if isinstance(f, dict) and "filename" in f]})
+    return out
+
+
+def diagram_render(path: str, root: str, slug: Optional[str] = None,
+                   prs: Optional[List[Dict[str, object]]] = None) -> str:
+    """One self-contained HTML page for a diagram file: the map, its story, each box's code and sources, its cycle."""
     with open(path, encoding="utf-8") as fh:
         text = fh.read()
     nodes, evidence, _ = diagram_parse(text)
@@ -1033,60 +1130,70 @@ def diagram_render(path: str, root: str, slug: Optional[str] = None) -> str:
     block = re.search(r"```mermaid\n(.*?)```", body, re.S)
     source = block.group(1) if block else ""
     after = body[block.end():] if block else body
-    notes = after.split("\n## Evidence", 1)
-    notes_md = notes[0] + ("\n\n## Evidence" + notes[1] if len(notes) > 1 else "")
-
-    labels, kinds = {}, {}
-    for line in source.splitlines():
-        for nid, opener, lab in re.findall(r"(?<![\w-])([A-Za-z_]\w*(?:-\w+)*)\s*([\[\(\{]+)([^\]\)\}]*)", line):
-            labels.setdefault(nid, lab.strip().strip('"') or nid)
-            # The shape says what a box is: a cylinder stores, a rounded box runs, a diamond decides.
-            kinds.setdefault(nid, "store" if opener.startswith("[(") else "decide" if opener.startswith("{")
-                             else "run" if opener.startswith("(") else "plain")
+    notes = after.split("\n## Evidence", 1)[0]
+    graph = diagram_graph(source)
     sha = front.get("drawn-at") or head_sha(root) or ""
-    def link(src: str) -> Dict[str, str]:
+
+    def link(src: str) -> Dict[str, object]:
         sm = DIAGRAM_SRC.match(src)
         rel = sm.group("path") if sm else src
-        url = ""
+        full = os.path.join(root, rel)
+        item = {"text": src, "path": rel, "url": ""}  # type: Dict[str, object]
+        here = os.path.realpath(root)
+        if not os.path.realpath(full).startswith(here + os.sep) and os.path.realpath(full) != here:
+            item["missing"] = True   # outside the repo: never read into a page that may be shared
+            return item
         if slug and sha:
-            url = "https://github.com/%s/%s/%s/%s" % (slug, "tree" if os.path.isdir(os.path.join(root, rel)) else "blob", sha, rel)
+            url = "https://github.com/%s/%s/%s/%s" % (slug, "tree" if os.path.isdir(full) else "blob", sha, rel)
             if sm and sm.group("a"):
                 url += "#L%s" % sm.group("a") + ("-L%s" % sm.group("b") if sm.group("b") else "")
-        return {"text": src, "url": url}
+            item["url"] = url
+        if os.path.isdir(full):
+            names = sorted(n + ("/" if os.path.isdir(os.path.join(full, n)) else "") for n in os.listdir(full) if not n.startswith("."))
+            item["entries"] = names[:40] + (["… %d more" % (len(names) - 40)] if len(names) > 40 else [])
+        elif os.path.isfile(full):
+            with open(full, encoding="utf-8", errors="replace") as fh:
+                lines = fh.read().splitlines()
+            a = int(sm.group("a")) if sm and sm.group("a") else 1
+            b = int(sm.group("b") or a) if sm and sm.group("a") else len(lines)
+            b = min(b, len(lines))
+            shown = lines[a - 1:min(b, a - 1 + SNIPPET_LINES)]
+            item.update({"from": a, "code": shown, "more": max(0, b - a + 1 - len(shown)), "total": len(lines)})
+        else:
+            item["missing"] = True
+        return item
 
     problems = diagram_problems(path, root)
+    ev = {n: [link(x) for x in srcs] for n, srcs in evidence.items()}
+    cycle = {}  # type: Dict[str, Dict[str, object]]
+    for n in nodes:
+        paths = [str(x["path"]) for x in ev.get(n, [])]
+        touched = [{"number": pr["number"], "title": pr["title"], "url": pr["url"]} for pr in (prs or [])
+                   if any(f == p or f.startswith(p.rstrip("/") + "/") for f in pr["files"] for p in paths)]
+        inside = [str(x["path"]) for x in ev.get(n, []) if not x.get("missing")]
+        cycle[n] = {"drift": _diagram_drift(root, sha, inside),
+                    "prs": touched, "stale": [p for p in problems if p.startswith("node `%s`" % n)]}
     data = {
-        "source": source,
-        "nodes": [{"id": n, "label": labels.get(n, n), "kind": kinds.get(n, "plain")} for n in nodes],
-        "evidence": {n: [link(x) for x in srcs] for n, srcs in evidence.items()},
-        "problems": problems,
+        "name": os.path.splitext(os.path.basename(path))[0],
+        "title": title, "kind": front.get("kind", ""), "sha": sha[:10], "slug": slug or "",
+        "nodes": graph["nodes"], "edges": graph["edges"], "groups": graph["groups"],
+        "evidence": ev, "problems": problems, "cycle": cycle,
     }
-    meta = []
-    if front.get("kind"):
-        meta.append(html_escape(front["kind"]))
-    if sha:
-        meta.append("drawn at <code>%s</code>" % html_escape(sha[:10]))
-    if slug:
-        meta.append(html_escape(slug))
-    meta.append("%d boxes" % len(nodes))
-    meta.append('<span class="badge ok">every source checked</span>' if not problems
-                else '<span class="badge bad">%d stale source%s</span>' % (len(problems), "" if len(problems) == 1 else "s"))
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, VIEWER), encoding="utf-8") as fh:
         page = fh.read()
-    with open(os.path.join(here, MERMAID_JS), encoding="utf-8") as fh:
-        mermaid_js = fh.read().replace("</script", "<\\/script")
-    payload = json.dumps(data).replace("</", "<\\/")
-    for key, value in (("__TITLE__", html_escape(title)), ("__META__", " · ".join(meta)),
-                       ("__NOTES__", _md_to_html(notes_md)), ("__DATA__", payload), ("__MERMAID__", mermaid_js)):
-        page = page.replace(key, value)
-    return page
+    # Inside <script>, so nothing in the data may read as markup; one pass, so no value is filled in twice.
+    payload = json.dumps(data).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    values = {"TITLE": html_escape(title), "NOTES": _md_to_html(notes), "DATA": payload}
+    return re.sub(r"__(TITLE|NOTES|DATA)__", lambda m: values[m.group(1)], page)
 
 
 def cmd_diagram_render(args) -> int:
     root = repo_root() or os.getcwd()
     out = args.out or os.path.splitext(args.file)[0] + ".html"
-    page = diagram_render(args.file, root, remote_slug(root))
+    slug = remote_slug(root)
+    prs = diagram_open_prs(slug) if slug and not args.offline else []
+    page = diagram_render(args.file, root, slug, prs)
     with open(out, "w", encoding="utf-8") as fh:
         fh.write(page)
     print(out)
@@ -1095,12 +1202,12 @@ def cmd_diagram_render(args) -> int:
 
 def cmd_diagram(args) -> int:
     root = repo_root() or os.getcwd()
-    folder = os.path.join(root, DIAGRAM_DIR)
     files = args.files
-    if not files and os.path.isdir(folder):
-        files = sorted(os.path.join(folder, f) for f in os.listdir(folder) if f.endswith(".md"))
     if not files:
-        print("no diagrams in %s" % DIAGRAM_DIR)
+        files = [os.path.join(root, d, f) for d in DIAGRAM_DIRS if os.path.isdir(os.path.join(root, d))
+                 for f in sorted(os.listdir(os.path.join(root, d))) if f.endswith(".md")]
+    if not files:
+        print("no maps in %s" % " or ".join(DIAGRAM_DIRS))
         return 0
     failed = 0
     for f in files:
@@ -1114,6 +1221,20 @@ def cmd_diagram(args) -> int:
         else:
             print("ok    %s" % name)
     return 1 if failed else 0
+
+
+def _add_atlas(sub, name: str) -> None:
+    ar = sub.add_parser(name, help="check that every box of a docs/atlas map cites a file that exists, or render a map"
+                        if name == "atlas" else "the old name of atlas, kept so older calls still work")
+    asub = ar.add_subparsers(dest="action", required=True)
+    ac = asub.add_parser("check", help="check docs/atlas/*.md, or the files given")
+    ac.add_argument("files", nargs="*")
+    ac.set_defaults(func=cmd_diagram)
+    ar_r = asub.add_parser("render", help="write one self-contained HTML page for a diagram")
+    ar_r.add_argument("file")
+    ar_r.add_argument("--out", help="where the page goes; default: beside the .md, as .html")
+    ar_r.add_argument("--offline", action="store_true", help="do not ask GitHub which open PRs touch each box")
+    ar_r.set_defaults(func=cmd_diagram_render)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1160,15 +1281,8 @@ def build_parser() -> argparse.ArgumentParser:
     pj.add_argument("--apply", action="store_true", help="actually write; default is a dry run")
     pj.set_defaults(func=cmd_project)
 
-    ar = sub.add_parser("diagram", help="check that every node of a docs/diagrams diagram cites a file that exists")
-    asub = ar.add_subparsers(dest="action", required=True)
-    ac = asub.add_parser("check", help="check docs/diagrams/*.md, or the files given")
-    ac.add_argument("files", nargs="*")
-    ac.set_defaults(func=cmd_diagram)
-    ar_r = asub.add_parser("render", help="write one self-contained HTML page for a diagram")
-    ar_r.add_argument("file")
-    ar_r.add_argument("--out", help="where the page goes; default: beside the .md, as .html")
-    ar_r.set_defaults(func=cmd_diagram_render)
+    for name in ("atlas", "diagram"):   # `diagram`: the name before ADR 0066, kept so old calls still work
+        _add_atlas(sub, name)
 
     dr = sub.add_parser("doctor", help="check the environment this family needs")
     dr.set_defaults(func=cmd_doctor)

@@ -84,14 +84,14 @@ runs Phase 15 instead: address each comment, push, and return to the merge gates
 | `/dev:launch-kill` | Stop this project's servers started by the launch workflow. |
 | `/dev:shots` | Capture screens from the running app. |
 | `/dev:comment-budget` | Report comments and docstrings that exceed the documentation budget. Add `--apply` to make changes. |
-| `/dev:diagram` | Draw a Mermaid diagram in Markdown where every box cites its file. Bare, it shows a menu: a flow's data path, the screen map, the architecture, check, or update a stale one. `check` and `update <name>` go straight there. |
+| `/dev:atlas` | Draw a Mermaid diagram in Markdown where every box cites its file. Bare, it shows a menu: a flow's data path, the screen map, the architecture, check, or update a stale one. `check` and `update <name>` go straight there. |
 
 ```text
 /dev:launch
 /dev:shots
-/dev:diagram
-/dev:diagram the dev family
-/dev:diagram check
+/dev:atlas
+/dev:atlas the dev family
+/dev:atlas check
 /dev:launch-kill
 ```
 
@@ -110,8 +110,8 @@ works without it; when present, the doors use it instead of doing the same work 
 | `dev state checkpoint\|read\|verify` | Record which pipeline phase a branch reached; `verify` fails when the record disagrees with git. |
 | `dev project [--number N] [--apply]` | Mirror the computed board into a GitHub Project v2 board. Dry run unless `--apply`. |
 | `dev run <door> [args]` | Dispatch a door to an agent CLI for headless or CI use. Prints the command unless given `--execute`. |
-| `dev diagram check [files]` | Check that every box in `docs/diagrams/*.md` cites a file and line range that exist. |
-| `dev diagram render <file> [--out page.html]` | Write one offline HTML page for a diagram: coloured by shape, zoom and pan, light and dark, click a box for its sources on GitHub. |
+| `dev atlas check [files]` | Check that every box in `docs/atlas/*.md` cites a file and line range that exist. |
+| `dev atlas render <file> [--out page.html] [--offline]` | Write one offline HTML page for a diagram: Map, Story (the links played in order) and Cycle (open PRs, changes since drawn, stale sources); click a box for its code and sources on GitHub. `--offline` skips the PR lookup. |
 
 ```bash
 python3 ~/.claude/.dev-root/scripts/dev.py doctor

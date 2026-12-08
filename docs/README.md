@@ -11,7 +11,7 @@ What each folder holds. Open the repo root in Obsidian for the same docs as tabl
 
 - [`guide/`](guide/) — reader documentation: [getting started](guide/GETTING-STARTED.md), [using it](guide/GUIDE.md), [commands](guide/COMMANDS.md), [workflow](guide/WORKFLOW.md), [system model](guide/SYSTEM-MODEL.md), [contributing](guide/CONTRIBUTING.md).
 - [`DECISIONS.md`](DECISIONS.md) — every decision in force, one line each. Read this before the ADRs.
-- [`flows.md`](flows.md) — the project's flow list, read by `dev:diagram` and `dev:findings`.
+- [`flows.md`](flows.md) — the project's flow list, read by `dev:atlas` and `dev:findings`.
 - [`adr/README.md`](adr/README.md) — the ADR index. And [`../PROJECT_MAP.md`](../PROJECT_MAP.md), the pipeline's memory.
 
 **Frozen** — records, never reviewed and never deleted as old:
@@ -22,4 +22,4 @@ What each folder holds. Open the repo root in Obsidian for the same docs as tabl
 - [`validation/`](validation/) — the bootstrap validation and root-cause reports of 2026-09-09/10.
 - [`design/`](design/) — the app's design brief and HTML mockups.
 
-**Generated** — `diagrams/`: Mermaid diagrams written by `dev:diagram`, each box citing its file, checked by `dev:docs` (none committed yet). [`assets/`](assets/): images.
+**Generated** — `diagrams/`: Mermaid diagrams written by `dev:atlas`, each box citing its file, checked by `dev:docs` (none committed yet). [`assets/`](assets/): images.

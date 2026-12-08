@@ -48,7 +48,7 @@ ADR is part of the diff.
 | a new/changed env var, migration or runbook step | the release/ops doc |
 | a new module, flow or entry point | `PROJECT_MAP.md` (`TECH_STACK` / `SYSTEM_FLOW`) |
 | work deliberately deferred | `ORPHANS & PENDING` — not a memory of it |
-| a moved/renamed/deleted file that any `docs/diagrams/*.md` cites | the diagram — update its Evidence, or delete it |
+| a moved/renamed/deleted file that any `docs/atlas/*.md` cites | the diagram — update its Evidence, or delete it |
 
 ## Front matter sits on line 1
 
@@ -159,18 +159,18 @@ the received source could have caught it.
 
 ## Committed diagrams — the one doc check that is mechanical
 
-`dev:diagram` lands diagrams in `docs/diagrams/<name>.md`: a Mermaid block plus an Evidence table that
+`dev:atlas` lands diagrams in `docs/atlas/<name>.md`: a Mermaid block plus an Evidence table that
 cites a file, folder or line range for every node. So unlike prose, a stale diagram can be
 **detected by running something**:
 
 ```bash
-python3 ~/.claude/.dev-root/scripts/dev.py diagram check     # every docs/diagrams/*.md
+python3 ~/.claude/.dev-root/scripts/dev.py atlas check     # every docs/atlas/*.md
 ```
 
 Run it over every diagram in the repo, not only the ones this branch touched: any diff can move a
 file some other diagram cites. It checks the tree as it is now, uncommitted work included. `STALE`
 names each node whose file is gone or whose range runs past the end. **That fails the gate.** Fix it
-by re-reading the system and re-running `dev:diagram`, or by deleting the diagram.
+by re-reading the system and re-running `dev:atlas`, or by deleting the diagram.
 
 ### What the check cannot see — re-read touched files
 
@@ -183,7 +183,7 @@ resolved, and treat any overlap as **re-read required**:
 : "${PRE_PROD:?set to the pre-prod branch entry.md resolved}"
 BASE=$(git merge-base "origin/$PRE_PROD" HEAD) || { echo "cannot resolve base — gate not run"; exit 1; }
 git diff --name-only "$BASE" | while read -r f; do       # bare $BASE: uncommitted work counts
-  grep -l "\`$f" docs/diagrams/*.md 2>/dev/null | sed "s|$| cites $f: RE-READ|"
+  grep -l "\`$f" docs/atlas/*.md 2>/dev/null | sed "s|$| cites $f: RE-READ|"
 done
 ```
 
@@ -200,13 +200,13 @@ diagram and look at it.
 Either the list of ADRs and docs updated in this branch, or the explicit line:
 
 > none needed — checked: no price/limit, no decision-with-alternative, no env/migration,
-> no new module, no deferred work, no doc made stale, no `docs/diagrams/` diagram invalidated
+> no new module, no deferred work, no doc made stale, no `docs/atlas/` diagram invalidated
 
 Either way, state the reread: *"reread §X and §Y in full — N claims corrected"*, or *"reread §X in
 full — still accurate"*. An unstated reread did not happen.
 
-If the repo has any `docs/diagrams/*.md`, state the diagram result too — *"N/N diagrams pass
-`dev diagram check` at `<sha>`"*, or which one went stale and what was done. Say when there are none.
+If the repo has any `docs/atlas/*.md`, state the diagram result too — *"N/N diagrams pass
+`dev atlas check` at `<sha>`"*, or which one went stale and what was done. Say when there are none.
 
 A PR without a `## DOCS` section is not ready to merge.
 

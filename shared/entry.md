@@ -240,13 +240,13 @@ this pipeline exists to refuse.
 | `dev:shots` | — | **nothing** — a tool; it reads `dev:launch`'s discovery and that skill's Phase 3, not this pipeline's |
 | `dev:board` | — | **Universal Rules only** (`18-output-and-universal-rules.md`) — it skips Right-Size (ceremony on a board) but consumes *never guess ticket content* |
 | `dev:comment-budget` | — | **Guiding Principles + Universal Rules only** (`00-principles.md` + `18-output-and-universal-rules.md`) — a tool, so it skips Right-Size, but it APPLIES Short Documentation and cannot improvise a rule it never read |
-| `dev:diagram` | — | **Guiding Principles + Universal Rules only** (`00-principles.md` + `18-output-and-universal-rules.md`) — a tool, so it skips Right-Size; it consumes Simplicity First, which is what lets it REFUSE a diagram the target does not need |
+| `dev:atlas` | — | **Guiding Principles + Universal Rules only** (`00-principles.md` + `18-output-and-universal-rules.md`) — a tool, so it skips Right-Size; it consumes Simplicity First, which is what lets it REFUSE a diagram the target does not need |
 | `dev:findings` | — | **Guiding Principles + Universal Rules + Right-Size** (`00-principles.md` + `18-output-and-universal-rules.md`) — the family's largest fan-out reads the rule that governs fan-outs. Not Phase 0: it delegates filing to `dev:create`, which loads it itself |
 
 **A tool-kind door loads only what it consumes.** The always-list is the floor for *phases*, which
 are sized by tier; a tool runs no phase, so Right-Size has nothing to size and loading it is the
 ceremony GUIDE principle 4 refuses. That is why every tool row above reads `nothing` — except
-`dev:comment-budget`, `dev:findings` and `dev:diagram`. `comment-budget` **applies a rule**, and a rule it has not read is a
+`dev:comment-budget`, `dev:findings` and `dev:atlas`. `comment-budget` **applies a rule**, and a rule it has not read is a
 rule it will improvise; `findings` **fans out wider than any phase does**, so the one section a tool
 would normally skip — Right-Size — is the one it most needs; `diagram` **refuses targets**, and
 Simplicity First is the rule it refuses them with. Read what you consume; name it in the row, and let the
@@ -266,10 +266,10 @@ else the pipeline calls (`superpowers:*`, `code-review` as `dev:code-review`'s e
 `supabase`, `feature-dev:*`) is a plugin that installs anywhere. `dev:launch` is the one that would
 simply be missing after a clone, taking mobile verification down with it.
 
-**Nothing third-party is fetched at run time.** `dev:diagram` writes Mermaid inside Markdown, which
-GitHub and most editors render, checks its citations with `dev diagram check`, and renders an offline
-page with `dev diagram render`, whose one third-party file, Mermaid (MIT), is vendored in
-`scripts/vendor/` at a pinned version. It replaced `dev:arch` and its run-time download of Archify on
+**Nothing third-party is fetched at run time.** `dev:atlas` writes Mermaid inside Markdown, which
+GitHub and most editors render, checks its citations with `dev atlas check`, and renders an offline
+page with `dev atlas render`, which lays the diagram out itself and ships no third-party code
+(ADR 0066). It replaced `dev:arch` and its run-time download of Archify on
 2026-12-08 (ADR 0065).
 
 `dev:docs` reads `PROJECT_MAP.md` as its *subject*, not as context load — checking whether it is
@@ -312,7 +312,7 @@ fields you inferred rather than resolved.
 | `dev:shots` | — | a running app | **tool** |
 | `dev:board` | — | the repo's tracker | **tool** |
 | `dev:comment-budget` | — | a repo or a path | **tool** |
-| `dev:diagram` | — | a system to draw | **tool** |
+| `dev:atlas` | — | a system to draw | **tool** |
 | `dev:findings` | — | an existing app | **tool** → feeds Phase 0 |
 | `dev:roadmap` | — | the repo's own evidence | **tool** → feeds Phase 0 |
 

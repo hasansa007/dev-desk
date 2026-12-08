@@ -49,11 +49,12 @@ the line it replaces is edited in the same commit.
 
 ## Diagrams
 
-- `/dev:diagram` draws Mermaid in Markdown, `docs/diagrams/<name>.md`, with an Evidence row citing a file for every box; no third-party renderer. — [0065](adr/0065-diagrams-are-mermaid-in-markdown-and-archify-is-removed.md)
+- `/dev:atlas` draws Mermaid in Markdown, `docs/atlas/<name>.md`, with an Evidence row citing a file for every box; no third-party renderer. — [0065](adr/0065-diagrams-are-mermaid-in-markdown-and-archify-is-removed.md)
 - It draws `dataflow`, and a `ui` screen map when the repo has screens; `architecture` only when asked. — [0064](adr/0064-dev-desk-is-a-plugin-and-the-mac-app-is-removed.md), [0047](adr/0047-diagrams-are-architecture-data-flow-and-one-sequence-per-flow.md)
-- Bare `/dev:diagram` offers a menu built from the repo (its flows, screens, existing and stale diagrams); an argument skips it.
-- `dev diagram render` turns a diagram into one offline HTML page; Mermaid is vendored in `scripts/vendor/`, so nothing is fetched at run time. The page is not committed; the Markdown is the source.
-- `dev:docs` fails a branch whose diagram cites a file or line range that no longer exists (`dev diagram check`). — [0065](adr/0065-diagrams-are-mermaid-in-markdown-and-archify-is-removed.md)
+- Bare `/dev:atlas` offers a menu built from the repo (its flows, screens, existing and stale diagrams); an argument skips it.
+- `dev atlas render` turns a diagram into one offline HTML page that draws the diagram itself (Map, Story, Cycle views; ADR 0066), so nothing is fetched at run time. The page is not committed; the Markdown is the source.
+- `dev:diagram` is renamed `dev:atlas`; maps land in `docs/atlas/`, and `docs/diagrams/` and `dev diagram …` still work. — [0066](adr/0066-the-diagram-page-draws-itself.md)
+- `dev:docs` fails a branch whose diagram cites a file or line range that no longer exists (`dev atlas check`). — [0065](adr/0065-diagrams-are-mermaid-in-markdown-and-archify-is-removed.md)
 
 ## Superseded by 0064 — the Mac app
 

@@ -31,7 +31,7 @@ A doc's type comes from its `type:` front matter, else from its folder, so a fro
 | `specs/`, `docs/superpowers/` | Phase 7; the superpowers brainstorming and planning skills | `spec` | no — frozen |
 | `docs/findings/` | `dev:findings` | `findings` | no — frozen |
 | `docs/adr/` | Phase 12, `dev:docs` | `adr` | no — superseded, never edited |
-| `docs/diagrams/` | `dev:diagram` | `type: diagram` | checked by Phase 12 (`dev diagram check`) |
+| `docs/atlas/` | `dev:atlas` | `type: atlas` | checked by Phase 12 (`dev atlas check`) |
 | `PROJECT_MAP.md` | Phase 10 | `map` | yes |
 | a report, a mockup, a decision log or a snapshot, by `type:` | the repo | `report`, `design`, `history`, `artifact` | no — frozen |
 | anything else in `docs/` without `type:` | the repo | `untagged` | yes |
