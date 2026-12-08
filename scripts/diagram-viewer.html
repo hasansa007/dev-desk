@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="dev diagram render">
+<title>__TITLE__</title>
+<style>
+:root {
+  --bg: #fafaf8; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e4e4e0;
+  --accent: #2f6feb; --ok: #1a7f37; --bad: #cf222e; --code: #f1f1ee; --hl: rgba(47,111,235,.14);
+}
+:root[data-theme="dark"] {
+  --bg: #141416; --panel: #1c1c1f; --ink: #ececef; --muted: #9a9aa2; --line: #2e2e33;
+  --accent: #6ea0ff; --ok: #3fb950; --bad: #f85149; --code: #26262b; --hl: rgba(110,160,255,.18);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink);
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+header { padding: 20px 28px 12px; border-bottom: 1px solid var(--line); display: flex; gap: 16px; align-items: flex-start; }
+header h1 { margin: 0 0 4px; font-size: 21px; font-weight: 650; letter-spacing: -.01em; }
+.meta { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.badge { font-weight: 600; }
+.badge.ok { color: var(--ok); } .badge.bad { color: var(--bad); }
+.grow { flex: 1; }
+.tools { display: flex; gap: 6px; }
+button { font: inherit; font-size: 13px; color: var(--ink); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 7px; padding: 5px 10px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; min-height: calc(100vh - 90px); }
+#stage { position: relative; overflow: hidden; cursor: grab; border-right: 1px solid var(--line); min-height: 520px; }
+#stage.drag { cursor: grabbing; }
+#canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+#canvas svg { max-width: none !important; height: auto; }
+#canvas g.node { cursor: pointer; }
+#canvas g.node.sel rect, #canvas g.node.sel circle, #canvas g.node.sel polygon, #canvas g.node.sel path {
+  stroke: var(--accent) !important; stroke-width: 3px !important; }
+#canvas g.node.dim, #canvas g.edgePath.dim, #canvas path.flowchart-link.dim { opacity: .55; }
+.hint { position: absolute; left: 14px; bottom: 10px; font-size: 12px; color: var(--muted); pointer-events: none; }
+aside { background: var(--panel); padding: 18px 20px; overflow: auto; max-height: calc(100vh - 90px); }
+aside h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+aside h3 { margin: 0 0 6px; font-size: 17px; }
+.node-id { font: 12px ui-monospace, Menlo, monospace; color: var(--muted); }
+ul.src { list-style: none; padding: 0; margin: 12px 0 0; }
+ul.src li { margin: 0 0 8px; padding: 8px 10px; background: var(--code); border-radius: 7px; font: 12.5px ui-monospace, Menlo, monospace; word-break: break-all; }
+ul.src a { color: var(--accent); text-decoration: none; } ul.src a:hover { text-decoration: underline; }
+ul.nodes { list-style: none; padding: 0; margin: 0; }
+ul.nodes li { padding: 6px 8px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
+ul.nodes li:hover { background: var(--hl); }
+ul.nodes .n { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.problems { color: var(--bad); font-size: 13px; margin: 0 0 14px; padding-left: 18px; }
+section.notes { padding: 22px 28px 40px; border-top: 1px solid var(--line); max-width: 980px; }
+section.notes p, section.notes li { max-width: 78ch; }
+section.notes code, aside code { background: var(--code); padding: 1px 5px; border-radius: 4px; font: 12.5px ui-monospace, Menlo, monospace; }
+section.notes h2 { font-size: 16px; margin: 22px 0 8px; }
+table { border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 6px 12px 6px 0; vertical-align: top; }
+td code { white-space: nowrap; }
+.back { font-size: 13px; color: var(--accent); cursor: pointer; margin-bottom: 12px; display: inline-block; }
+@media (max-width: 860px) { main { grid-template-columns: 1fr; } aside { max-height: none; } #stage { border-right: 0; } }
+@media print { .tools, .hint, aside { display: none; } main { grid-template-columns: 1fr; } #stage { overflow: visible; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="grow">
+    <h1>__TITLE__</h1>
+    <div class="meta">__META__</div>
+  </div>
+  <div class="tools">
+    <button id="zin" title="Zoom in">+</button>
+    <button id="zout" title="Zoom out">−</button>
+    <button id="fit" title="Fit to the window">Fit</button>
+    <button id="theme" title="Light or dark">Dark / light</button>
+  </div>
+</header>
+<main>
+  <div id="stage"><div id="canvas"></div><div class="hint">Scroll to zoom · drag to move · click a box for its sources · <b style="color:#2f6feb">■</b> runs <b style="color:#bf8700">■</b> stores <b style="color:#8250df">■</b> decides</div></div>
+  <aside id="side"></aside>
+</main>
+<section class="notes">__NOTES__</section>
+<script id="data" type="application/json">__DATA__</script>
+<script>__MERMAID__</script>
+<script>
+(function () {
+  var D = JSON.parse(document.getElementById('data').textContent);
+  var root = document.documentElement, stage = document.getElementById('stage'), canvas = document.getElementById('canvas');
+  var side = document.getElementById('side');
+  var saved = null; try { saved = localStorage.getItem('dev-diagram-theme'); } catch (e) {}
+  var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  var z = 1, x = 0, y = 0, sel = null;
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function apply() { canvas.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + z + ')'; }
+  function fit() {
+    var svg = canvas.querySelector('svg'); if (!svg) return;
+    var vb = svg.viewBox && svg.viewBox.baseVal, w = vb && vb.width || 800, h = vb && vb.height || 500;
+    svg.setAttribute('width', w); svg.setAttribute('height', h);
+    var sw = stage.clientWidth - 40, sh = stage.clientHeight - 60;
+    // Never shrink below readable: a wide drawing starts at its left edge and pans instead.
+    z = Math.max(Math.min(sw / w, sh / h, 1.6), Math.min(0.6, sh / h));
+    x = w * z < sw ? (stage.clientWidth - w * z) / 2 : 20; y = Math.max(20, (stage.clientHeight - h * z) / 2 - 10); apply();
+  }
+  function idOf(g) { var m = /flowchart-(.+)-\d+$/.exec(g.id || ''); return m ? m[1] : (g.getAttribute('data-id') || null); }
+
+  function list() {
+    sel = null; mark();
+    var h = '';
+    if (D.problems.length) h += '<h2>Stale</h2><ul class="problems">' + D.problems.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>';
+    h += '<h2>Boxes</h2><ul class="nodes">' + D.nodes.map(function (n) {
+      var c = (D.evidence[n.id] || []).length;
+      return '<li data-id="' + esc(n.id) + '"><span>' + esc(n.label) + '</span><span class="n">' + (c ? c + ' source' + (c > 1 ? 's' : '') : 'no source') + '</span></li>';
+    }).join('') + '</ul>';
+    side.innerHTML = h;
+    side.querySelectorAll('li[data-id]').forEach(function (li) { li.onclick = function () { show(li.getAttribute('data-id')); }; });
+  }
+  function show(id) {
+    sel = id; mark();
+    var n = D.nodes.filter(function (k) { return k.id === id; })[0] || { id: id, label: id };
+    var src = D.evidence[id] || [];
+    side.innerHTML = '<span class="back">← all boxes</span><h3>' + esc(n.label) + '</h3><div class="node-id">' + esc(id) + '</div>' +
+      (src.length ? '<ul class="src">' + src.map(function (s) {
+        return '<li>' + (s.url ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.text) + '</a>' : esc(s.text)) + '</li>';
+      }).join('') + '</ul>' : '<p>No source cited.</p>');
+    side.querySelector('.back').onclick = list;
+  }
+  function mark() {
+    canvas.querySelectorAll('g.node').forEach(function (g) {
+      var id = idOf(g); g.classList.toggle('sel', !!sel && id === sel); g.classList.toggle('dim', !!sel && id !== sel);
+    });
+  }
+  function render() {
+    root.setAttribute('data-theme', dark ? 'dark' : 'light');
+    mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'neutral',
+      themeVariables: { fontSize: '17px' },
+      flowchart: { htmlLabels: true, curve: 'basis', padding: 16, nodeSpacing: 36, rankSpacing: 56, wrappingWidth: 180 }, fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' });
+    var pal = dark
+      ? { plain: '#2a2f3a,#7d8590,#e6edf3', run: '#16304f,#4c8dff,#e6edf3', store: '#3a2a12,#d29922,#f0e6d2', decide: '#2d1f44,#a371f7,#ece2ff' }
+      : { plain: '#ffffff,#8c959f,#1f2328', run: '#e8f0fe,#2f6feb,#0b2a5b', store: '#fff4e0,#bf8700,#4d3800', decide: '#f3ecff,#8250df,#3b1e75' };
+    var extra = Object.keys(pal).map(function (k) { var c = pal[k].split(','); return 'classDef k_' + k + ' fill:' + c[0] + ',stroke:' + c[1] + ',color:' + c[2] + ',stroke-width:1.5px'; });
+    var byKind = {}; D.nodes.forEach(function (n) { (byKind[n.kind] = byKind[n.kind] || []).push(n.id); });
+    Object.keys(byKind).forEach(function (k) { extra.push('class ' + byKind[k].join(',') + ' k_' + k); });
+    mermaid.render('dg' + Date.now(), D.source.replace(/\s*$/, '\n') + extra.join('\n') + '\n').then(function (r) {
+      canvas.innerHTML = r.svg;
+      canvas.querySelectorAll('g.node').forEach(function (g) {
+        g.addEventListener('click', function (e) { e.stopPropagation(); var id = idOf(g); if (id) show(id); });
+      });
+      fit(); if (sel) show(sel); else list();
+    }, function (err) {
+      canvas.innerHTML = '<pre style="color:var(--bad);padding:20px;white-space:pre-wrap">Mermaid could not draw this block:\n' + esc(err && err.message || err) + '</pre>';
+      list();
+    });
+  }
+
+  stage.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    var r = stage.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, k = Math.exp(-e.deltaY * 0.0015);
+    var nz = Math.min(6, Math.max(0.15, z * k)); x = px - (px - x) * nz / z; y = py - (py - y) * nz / z; z = nz; apply();
+  }, { passive: false });
+  var drag = null;
+  stage.addEventListener('mousedown', function (e) { if (e.target.closest && e.target.closest('g.node')) return; drag = { sx: e.clientX - x, sy: e.clientY - y, moved: false }; stage.classList.add('drag'); });
+  window.addEventListener('mousemove', function (e) { if (!drag) return; drag.moved = true; x = e.clientX - drag.sx; y = e.clientY - drag.sy; apply(); });
+  window.addEventListener('mouseup', function () { if (drag && !drag.moved && sel) list(); drag = null; stage.classList.remove('drag'); });
+  function zoomBy(k) { var cx = stage.clientWidth / 2, cy = stage.clientHeight / 2, nz = Math.min(6, Math.max(0.15, z * k)); x = cx - (cx - x) * nz / z; y = cy - (cy - y) * nz / z; z = nz; apply(); }
+  document.getElementById('zin').onclick = function () { zoomBy(1.25); };
+  document.getElementById('zout').onclick = function () { zoomBy(0.8); };
+  document.getElementById('fit').onclick = fit;
+  document.getElementById('theme').onclick = function () { dark = !dark; try { localStorage.setItem('dev-diagram-theme', dark ? 'dark' : 'light'); } catch (e) {} render(); };
+  window.addEventListener('resize', fit);
+  render();
+})();
+</script>
+</body>
+</html>
