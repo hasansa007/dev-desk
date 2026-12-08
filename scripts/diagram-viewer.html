@@ -7,165 +7,355 @@
 <title>__TITLE__</title>
 <style>
 :root {
-  --bg: #fafaf8; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e4e4e0;
-  --accent: #2f6feb; --ok: #1a7f37; --bad: #cf222e; --code: #f1f1ee; --hl: rgba(47,111,235,.14);
+  --bg: #f7f8fa; --card: #ffffff; --ink: #141821; --muted: #667085; --faint: #98a2b3; --line: #e4e7ec;
+  --grid: rgba(16,24,40,.045); --accent: #0e9aa7; --ok: #12a150; --bad: #e5484d; --code: #f2f4f7; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 8px 24px rgba(16,24,40,.06);
+  --mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  --k-plain-fill: #e7f8fb; --k-plain-line: #0ea5b7; --k-plain-ink: #0b3b44;
+  --k-run-fill: #e6f7ef;   --k-run-line: #12a15f;   --k-run-ink: #0b3d26;
+  --k-store-fill: #f1ecff; --k-store-line: #7c5cff; --k-store-ink: #2c1d6b;
+  --k-decide-fill: #fff0f1; --k-decide-line: #e5484d; --k-decide-ink: #5c1114;
+  --group-fill: rgba(245,158,11,.05); --group-line: #f0a33a; --group-ink: #c2700c;
 }
 :root[data-theme="dark"] {
-  --bg: #141416; --panel: #1c1c1f; --ink: #ececef; --muted: #9a9aa2; --line: #2e2e33;
-  --accent: #6ea0ff; --ok: #3fb950; --bad: #f85149; --code: #26262b; --hl: rgba(110,160,255,.18);
+  --bg: #0d1017; --card: #141924; --ink: #e8ecf3; --muted: #98a2b3; --faint: #667085; --line: #242b38;
+  --grid: rgba(255,255,255,.04); --accent: #36c5d3; --ok: #3ccb7f; --bad: #ff6369; --code: #1b2130; --shadow: 0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+  --k-plain-fill: #0f2a30; --k-plain-line: #36c5d3; --k-plain-ink: #c9f3f8;
+  --k-run-fill: #0f2a1e;   --k-run-line: #3ccb7f;   --k-run-ink: #ccf5e0;
+  --k-store-fill: #1d1838; --k-store-line: #9d85ff; --k-store-ink: #e2dbff;
+  --k-decide-fill: #33171a; --k-decide-line: #ff6369; --k-decide-ink: #ffd9db;
+  --group-fill: rgba(245,158,11,.06); --group-line: #c98a2e; --group-ink: #f0b45a;
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--ink);
-  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-header { padding: 20px 28px 12px; border-bottom: 1px solid var(--line); display: flex; gap: 16px; align-items: flex-start; }
-header h1 { margin: 0 0 4px; font-size: 21px; font-weight: 650; letter-spacing: -.01em; }
-.meta { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 6px 14px; }
-.badge { font-weight: 600; }
-.badge.ok { color: var(--ok); } .badge.bad { color: var(--bad); }
-.grow { flex: 1; }
-.tools { display: flex; gap: 6px; }
-button { font: inherit; font-size: 13px; color: var(--ink); background: var(--panel); border: 1px solid var(--line);
-  border-radius: 7px; padding: 5px 10px; cursor: pointer; }
-button:hover { border-color: var(--accent); }
-main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; min-height: calc(100vh - 90px); }
-#stage { position: relative; overflow: hidden; cursor: grab; border-right: 1px solid var(--line); min-height: 520px; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.55 var(--mono); }
+a { color: var(--accent); }
+.wrap { max-width: 1400px; margin: 0 auto; padding: 22px 28px 60px; }
+header { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 16px; }
+header .grow { flex: 1; min-width: 0; }
+h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -.01em; display: flex; align-items: center; gap: 12px; }
+h1::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: var(--accent); flex: none; }
+.meta { margin: 6px 0 0 23px; color: var(--muted); font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.meta code { color: var(--ink); }
+.badge { font-weight: 700; } .badge.ok { color: var(--ok); } .badge.bad { color: var(--bad); }
+.tools { display: flex; gap: 8px; position: relative; }
+.btn { font: 600 12.5px var(--mono); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  padding: 9px 14px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: var(--shadow); }
+.btn:hover { border-color: var(--accent); }
+.btn svg { width: 15px; height: 15px; }
+.menu { position: absolute; right: 0; top: 44px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow);
+  padding: 6px; display: none; z-index: 20; min-width: 190px; }
+.menu.open { display: block; }
+.menu button { display: block; width: 100%; text-align: left; font: 12.5px var(--mono); color: var(--ink); background: none; border: 0; padding: 8px 10px; border-radius: 6px; cursor: pointer; }
+.menu button:hover { background: var(--code); }
+.board { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; }
+#stage { position: relative; height: min(72vh, 820px); min-height: 460px; overflow: hidden; cursor: grab;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px; }
 #stage.drag { cursor: grabbing; }
 #canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-#canvas svg { max-width: none !important; height: auto; }
+#canvas svg { max-width: none !important; height: auto; overflow: visible; }
+.legend { position: absolute; left: 22px; bottom: 18px; font-size: 11px; color: var(--muted); background: var(--card); border: 1px solid var(--line);
+  border-radius: 10px; padding: 8px 12px; box-shadow: var(--shadow); }
+.legend b { display: block; color: var(--ink); font-size: 11px; margin-bottom: 4px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; margin-right: 12px; white-space: nowrap; }
+.legend i { width: 14px; height: 9px; border-radius: 3px; border: 1.5px solid; display: inline-block; }
+.legend em { font-style: normal; font-size: 10px; border: 1px solid var(--line); border-radius: 8px; padding: 0 5px; }
+.dock { position: absolute; right: 18px; bottom: 18px; display: flex; align-items: center; gap: 4px; background: var(--card);
+  border: 1px solid var(--line); border-radius: 12px; padding: 5px; box-shadow: var(--shadow); font-size: 12px; }
+.dock button { font: 600 12px var(--mono); color: var(--muted); background: none; border: 0; padding: 6px 9px; border-radius: 7px; cursor: pointer; }
+.dock button:hover { background: var(--code); color: var(--ink); }
+.dock input { font: 12px var(--mono); width: 150px; color: var(--ink); background: var(--code); border: 1px solid transparent; border-radius: 7px; padding: 6px 9px; outline: none; }
+.dock input:focus { border-color: var(--accent); }
+.dock .sep { width: 1px; height: 20px; background: var(--line); margin: 0 3px; }
+#zoomv { min-width: 48px; text-align: center; color: var(--ink); }
 #canvas g.node { cursor: pointer; }
-#canvas g.node.sel rect, #canvas g.node.sel circle, #canvas g.node.sel polygon, #canvas g.node.sel path {
-  stroke: var(--accent) !important; stroke-width: 3px !important; }
-#canvas g.node.dim, #canvas g.edgePath.dim, #canvas path.flowchart-link.dim { opacity: .55; }
-.hint { position: absolute; left: 14px; bottom: 10px; font-size: 12px; color: var(--muted); pointer-events: none; }
-aside { background: var(--panel); padding: 18px 20px; overflow: auto; max-height: calc(100vh - 90px); }
-aside h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
-aside h3 { margin: 0 0 6px; font-size: 17px; }
-.node-id { font: 12px ui-monospace, Menlo, monospace; color: var(--muted); }
-ul.src { list-style: none; padding: 0; margin: 12px 0 0; }
-ul.src li { margin: 0 0 8px; padding: 8px 10px; background: var(--code); border-radius: 7px; font: 12.5px ui-monospace, Menlo, monospace; word-break: break-all; }
-ul.src a { color: var(--accent); text-decoration: none; } ul.src a:hover { text-decoration: underline; }
-ul.nodes { list-style: none; padding: 0; margin: 0; }
-ul.nodes li { padding: 6px 8px; border-radius: 6px; cursor: pointer; display: flex; justify-content: space-between; gap: 8px; }
-ul.nodes li:hover { background: var(--hl); }
-ul.nodes .n { color: var(--muted); font-size: 12px; white-space: nowrap; }
-.problems { color: var(--bad); font-size: 13px; margin: 0 0 14px; padding-left: 18px; }
-section.notes { padding: 22px 28px 40px; border-top: 1px solid var(--line); max-width: 980px; }
-section.notes p, section.notes li { max-width: 78ch; }
-section.notes code, aside code { background: var(--code); padding: 1px 5px; border-radius: 4px; font: 12.5px ui-monospace, Menlo, monospace; }
-section.notes h2 { font-size: 16px; margin: 22px 0 8px; }
-table { border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+#canvas g.node .label-container { stroke-width: 1.6px !important; }
+.nl { display: block; text-align: center; padding: 4px 6px 0; font-family: var(--mono); }
+.nt { display: block; font-weight: 700; font-size: 13px; line-height: 1.35; }
+#canvas .nl span { color: inherit !important; }
+.ns { display: block; font-size: 11px; opacity: .72; margin-top: 3px; line-height: 1.35; font-weight: 400; }
+#canvas g.node.dim { opacity: .28; } #canvas .edge-dim { opacity: .15; }
+#canvas g.node.sel .label-container { stroke-width: 3px !important; }
+#canvas g.node.hit .label-container { stroke-width: 3px !important; stroke-dasharray: 4 3; }
+#canvas .cluster rect { fill: var(--group-fill) !important; stroke: var(--group-line) !important; stroke-dasharray: 6 5; stroke-width: 1.3px !important; }
+#canvas .cluster .cluster-label, #canvas .cluster-label span, #canvas .cluster-label p, #canvas .cluster text { color: var(--group-ink) !important; fill: var(--group-ink) !important; font: 600 11px var(--mono) !important; }
+#canvas .edgeLabel, #canvas .edgeLabel p, #canvas .edgeLabel span { font: 600 10.5px var(--mono) !important; }
+#canvas .edgeLabel .labelBkg, #canvas .edgeLabel p { background: var(--card) !important; }
+#canvas .src-badge rect { fill: var(--card); stroke-width: 1; }
+#canvas .src-badge text { font: 700 8.5px var(--mono); }
+#lens { position: absolute; top: 16px; right: 16px; bottom: 76px; width: 420px; background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: var(--shadow); display: none; flex-direction: column; overflow: hidden; z-index: 5; cursor: default; }
+#lens.open { display: flex; }
+#lens .head { padding: 16px 18px 12px; border-bottom: 1px solid var(--line); position: relative; }
+#lens .kind { display: inline-block; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; border-radius: 6px; padding: 2px 7px; border: 1px solid; }
+#lens h3 { margin: 8px 0 2px; font-size: 16px; }
+#lens .sub { color: var(--muted); font-size: 12px; }
+#lens .x { position: absolute; top: 10px; right: 12px; border: 0; background: none; color: var(--muted); font-size: 20px; cursor: pointer; }
+#lens .rel { color: var(--muted); font-size: 11.5px; margin-top: 8px; }
+#lens .rel a { cursor: pointer; text-decoration: none; }
+#lens .body { overflow: auto; padding: 12px 18px 18px; }
+.src { margin: 0 0 14px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.src .p { display: flex; justify-content: space-between; gap: 8px; padding: 7px 10px; background: var(--code); font-size: 11.5px; font-weight: 600; }
+.src .p a { text-decoration: none; word-break: break-all; } .src .p span { color: var(--muted); white-space: nowrap; font-weight: 400; }
+.src pre { margin: 0; padding: 8px 0; font: 11.5px/1.5 var(--mono); overflow: auto; max-height: 320px; }
+.src pre div { padding: 0 10px; white-space: pre; } .src pre b { display: inline-block; width: 40px; color: var(--faint); font-weight: 400; user-select: none; }
+.src ul { margin: 0; padding: 8px 12px 8px 28px; font-size: 11.5px; }
+.problems { color: var(--bad); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 14px; margin-top: 16px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; box-shadow: var(--shadow); font-size: 13px; }
+.card h4 { margin: 0 0 8px; font-size: 14px; display: flex; align-items: center; gap: 9px; }
+.card h4::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--dot, var(--accent)); flex: none; }
+.card p { margin: 0 0 8px; } .card p:last-child { margin: 0; }
+.card ul { margin: 0; padding-left: 18px; }
+.card code { background: var(--code); padding: 1px 5px; border-radius: 5px; font-size: 12px; }
+.card.wide { grid-column: 1 / -1; }
+table { border-collapse: collapse; width: 100%; font-size: 12px; }
 th, td { text-align: left; border-bottom: 1px solid var(--line); padding: 6px 12px 6px 0; vertical-align: top; }
-td code { white-space: nowrap; }
-.back { font-size: 13px; color: var(--accent); cursor: pointer; margin-bottom: 12px; display: inline-block; }
-@media (max-width: 860px) { main { grid-template-columns: 1fr; } aside { max-height: none; } #stage { border-right: 0; } }
-@media print { .tools, .hint, aside { display: none; } main { grid-template-columns: 1fr; } #stage { overflow: visible; } }
+th { color: var(--muted); font-weight: 600; }
+td a { cursor: pointer; text-decoration: none; }
+body.present header, body.present .cards { display: none; }
+body.present .wrap { max-width: none; padding: 0; } body.present .board { border-radius: 0; border: 0; }
+body.present #stage { height: 100vh; }
+@media (max-width: 900px) { #lens { width: auto; left: 16px; } .legend { display: none; } }
+@media print { .tools, .dock, #lens { display: none !important; } #stage { height: auto; overflow: visible; } }
 </style>
 </head>
 <body>
+<div class="wrap">
 <header>
   <div class="grow">
     <h1>__TITLE__</h1>
     <div class="meta">__META__</div>
   </div>
   <div class="tools">
-    <button id="zin" title="Zoom in">+</button>
-    <button id="zout" title="Zoom out">−</button>
-    <button id="fit" title="Fit to the window">Fit</button>
-    <button id="theme" title="Light or dark">Dark / light</button>
+    <button class="btn" id="theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Light</span></button>
+    <button class="btn" id="present"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Present</button>
+    <button class="btn" id="exportb">Export <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="menu" id="exportm">
+      <button data-x="svg">Download SVG</button>
+      <button data-x="png">Download PNG (2×)</button>
+      <button data-x="md">Copy Mermaid source</button>
+    </div>
   </div>
 </header>
-<main>
-  <div id="stage"><div id="canvas"></div><div class="hint">Scroll to zoom · drag to move · click a box for its sources · <b style="color:#2f6feb">■</b> runs <b style="color:#bf8700">■</b> stores <b style="color:#8250df">■</b> decides</div></div>
-  <aside id="side"></aside>
-</main>
-<section class="notes">__NOTES__</section>
+<div class="board">
+  <div id="stage">
+    <div id="canvas"></div>
+    <div class="legend" id="legend"></div>
+    <div class="dock">
+      <input id="find" placeholder="Find a box…  ( / )" autocomplete="off">
+      <span class="sep"></span>
+      <button id="zout" title="Zoom out">−</button><span id="zoomv">100%</span><button id="zin" title="Zoom in">+</button>
+      <span class="sep"></span>
+      <button id="fit" title="Fit">Fit</button>
+    </div>
+    <div id="lens"></div>
+  </div>
+</div>
+<div class="cards" id="cards">__NOTES__</div>
+</div>
 <script id="data" type="application/json">__DATA__</script>
 <script>__MERMAID__</script>
 <script>
 (function () {
   var D = JSON.parse(document.getElementById('data').textContent);
   var root = document.documentElement, stage = document.getElementById('stage'), canvas = document.getElementById('canvas');
-  var side = document.getElementById('side');
+  var lens = document.getElementById('lens');
+  var KIND = { plain: 'Screen · actor · outside', run: 'Runs', store: 'Stores', decide: 'Decides' };
+  var ICON = {
+    plain: 'M3 5h18v12H3zM8 21h8M12 17v4',
+    run: 'M12 3l7 4v10l-7 4-7-4V7zM12 12l7-5M12 12v9M12 12L5 7',
+    store: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
+    decide: 'M12 3l9 9-9 9-9-9z'
+  };
+  var byId = {}; D.nodes.forEach(function (n) { byId[n.id] = n; });
   var saved = null; try { saved = localStorage.getItem('dev-diagram-theme'); } catch (e) {}
   var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-  var z = 1, x = 0, y = 0, sel = null;
+  var z = 1, x = 0, y = 0, sel = null, edges = [];
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function apply() { canvas.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + z + ')'; }
+  function css(v) { return getComputedStyle(root).getPropertyValue(v).trim(); }
+  function apply() { canvas.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + z + ')'; document.getElementById('zoomv').textContent = Math.round(z * 100) + '%'; }
+  function size() { var svg = canvas.querySelector('svg'), vb = svg && svg.viewBox && svg.viewBox.baseVal; return { w: vb && vb.width || 800, h: vb && vb.height || 500 }; }
   function fit() {
-    var svg = canvas.querySelector('svg'); if (!svg) return;
-    var vb = svg.viewBox && svg.viewBox.baseVal, w = vb && vb.width || 800, h = vb && vb.height || 500;
-    svg.setAttribute('width', w); svg.setAttribute('height', h);
-    var sw = stage.clientWidth - 40, sh = stage.clientHeight - 60;
-    // Never shrink below readable: a wide drawing starts at its left edge and pans instead.
-    z = Math.max(Math.min(sw / w, sh / h, 1.6), Math.min(0.6, sh / h));
-    x = w * z < sw ? (stage.clientWidth - w * z) / 2 : 20; y = Math.max(20, (stage.clientHeight - h * z) / 2 - 10); apply();
+    var s = size(), sw = stage.clientWidth - 60, sh = stage.clientHeight - 110;
+    var svg = canvas.querySelector('svg'); if (svg) { svg.setAttribute('width', s.w); svg.setAttribute('height', s.h); }
+    // Fit when that keeps the text readable; otherwise start at the top-left corner and let the reader pan.
+    z = Math.max(Math.min(sw / s.w, sh / s.h, 1.4), 0.72);
+    x = s.w * z < sw ? (stage.clientWidth - s.w * z) / 2 : 30;
+    y = s.h * z < sh ? Math.max(24, (stage.clientHeight - 64 - s.h * z) / 2) : 24; apply();
   }
-  function idOf(g) { var m = /flowchart-(.+)-\d+$/.exec(g.id || ''); return m ? m[1] : (g.getAttribute('data-id') || null); }
+  function idOf(g) { var m = /flowchart-(.+)-\d+$/.exec(g.id || ''); return m ? m[1] : null; }
+  function gOf(id) { var out = null; canvas.querySelectorAll('g.node').forEach(function (g) { if (idOf(g) === id) out = g; }); return out; }
+  function focusNode(id) {
+    var g = gOf(id); if (!g) return;
+    var box = g.getBoundingClientRect(), st = stage.getBoundingClientRect();
+    var cx = (lens.classList.contains('open') ? (stage.clientWidth - 440) : stage.clientWidth) / 2, cy = (stage.clientHeight - 60) / 2;
+    x += cx - (box.left - st.left + box.width / 2); y += cy - (box.top - st.top + box.height / 2); apply();
+  }
+  var IDS = D.nodes.map(function (n) { return n.id; }).sort(function (a, b) { return b.length - a.length; });
+  function edgeEnds(raw) {
+    raw = raw || '';
+    for (var i = 0; i < IDS.length; i++) {
+      var k = raw.indexOf('L_' + IDS[i] + '_'); if (k < 0) continue;
+      var rest = raw.slice(k + 3 + IDS[i].length);
+      for (var j = 0; j < IDS.length; j++) if (rest.indexOf(IDS[j] + '_') === 0) return [IDS[i], IDS[j]];
+    }
+    return null;
+  }
 
-  function list() {
-    sel = null; mark();
-    var h = '';
-    if (D.problems.length) h += '<h2>Stale</h2><ul class="problems">' + D.problems.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>';
-    h += '<h2>Boxes</h2><ul class="nodes">' + D.nodes.map(function (n) {
-      var c = (D.evidence[n.id] || []).length;
-      return '<li data-id="' + esc(n.id) + '"><span>' + esc(n.label) + '</span><span class="n">' + (c ? c + ' source' + (c > 1 ? 's' : '') : 'no source') + '</span></li>';
-    }).join('') + '</ul>';
-    side.innerHTML = h;
-    side.querySelectorAll('li[data-id]').forEach(function (li) { li.onclick = function () { show(li.getAttribute('data-id')); }; });
-  }
-  function show(id) {
-    sel = id; mark();
-    var n = D.nodes.filter(function (k) { return k.id === id; })[0] || { id: id, label: id };
-    var src = D.evidence[id] || [];
-    side.innerHTML = '<span class="back">← all boxes</span><h3>' + esc(n.label) + '</h3><div class="node-id">' + esc(id) + '</div>' +
-      (src.length ? '<ul class="src">' + src.map(function (s) {
-        return '<li>' + (s.url ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.text) + '</a>' : esc(s.text)) + '</li>';
-      }).join('') + '</ul>' : '<p>No source cited.</p>');
-    side.querySelector('.back').onclick = list;
-  }
-  function mark() {
+  function decorate() {
+    var NS = 'http://www.w3.org/2000/svg';
+    edges = [];
+    canvas.querySelectorAll('path.flowchart-link').forEach(function (p) {
+      var ends = edgeEnds(p.getAttribute('data-id') || p.id); if (!ends) return;
+      var k = (byId[ends[0]] || {}).kind || 'plain', c = css('--k-' + k + '-line');
+      p.style.stroke = c; p.style.strokeWidth = '1.7px';
+      edges.push({ el: p, from: ends[0], to: ends[1], color: c, key: p.getAttribute('data-id') || p.id });
+    });
+    canvas.querySelectorAll('marker path').forEach(function (m) { m.style.fill = css('--faint'); m.style.stroke = 'none'; });
+    canvas.querySelectorAll('.edgeLabel').forEach(function (l) {
+      var holder = l.querySelector('[data-id]'), ends = edgeEnds(holder ? holder.getAttribute('data-id') : '');
+      var e = ends && edges.filter(function (q) { return q.from === ends[0] && q.to === ends[1]; })[0];
+      if (e) l.querySelectorAll('p, span').forEach(function (t) { t.style.color = e.color; });
+    });
     canvas.querySelectorAll('g.node').forEach(function (g) {
-      var id = idOf(g); g.classList.toggle('sel', !!sel && id === sel); g.classList.toggle('dim', !!sel && id !== sel);
+      var id = idOf(g), n = byId[id]; if (!n) return;
+      var shape = g.querySelector('.label-container') || g.querySelector('rect, path'); if (!shape) return;
+      var line = css('--k-' + n.kind + '-line');
+      g.querySelectorAll('.label-container, rect, path').forEach(function (s) { if (s.closest('.label')) return; s.style.fill = css('--k-' + n.kind + '-fill'); s.style.stroke = line; });
+      if (shape.tagName === 'rect') { shape.setAttribute('rx', 10); shape.setAttribute('ry', 10); }
+      g.querySelectorAll('.nl').forEach(function (t) { t.style.color = css('--k-' + n.kind + '-ink'); });
+      var b = shape.getBBox();
+      var ic = document.createElementNS(NS, 'path'); ic.setAttribute('d', ICON[n.kind] || ICON.plain);
+      ic.setAttribute('transform', 'translate(' + (b.x + 8) + ',' + (b.y + 6) + ') scale(.55)');
+      ic.setAttribute('fill', 'none'); ic.setAttribute('stroke', line); ic.setAttribute('stroke-width', '2'); ic.setAttribute('stroke-linejoin', 'round'); g.appendChild(ic);
+      var cnt = (D.evidence[id] || []).length, bc = cnt ? css('--ok') : css('--bad');
+      var bg = document.createElementNS(NS, 'g'); bg.setAttribute('class', 'src-badge');
+      var w = 36, rx = b.x + b.width - w - 7, ry = b.y + 6;
+      bg.innerHTML = '<rect x="' + rx + '" y="' + ry + '" width="' + w + '" height="13" rx="6.5" stroke="' + bc + '"></rect>' +
+        '<text x="' + (rx + w / 2) + '" y="' + (ry + 9.3) + '" text-anchor="middle" fill="' + bc + '">SRC ' + cnt + '</text>';
+      g.appendChild(bg);
+      g.addEventListener('click', function (e) { e.stopPropagation(); open(id); });
+      g.addEventListener('mouseenter', function () { if (!sel) hover(id); });
+      g.addEventListener('mouseleave', function () { if (!sel) hover(null); });
     });
   }
+  function neighbours(id) { var s = {}; s[id] = 1; edges.forEach(function (e) { if (e.from === id) s[e.to] = 1; if (e.to === id) s[e.from] = 1; }); return s; }
+  function hover(id) {
+    var keep = id ? neighbours(id) : null;
+    canvas.querySelectorAll('g.node').forEach(function (g) { g.classList.toggle('dim', !!keep && !keep[idOf(g)]); g.classList.toggle('sel', !!id && idOf(g) === id); });
+    edges.forEach(function (e) { e.el.classList.toggle('edge-dim', !!id && e.from !== id && e.to !== id); });
+  }
+  function legend() {
+    var count = {}; D.nodes.forEach(function (n) { count[n.kind] = (count[n.kind] || 0) + 1; });
+    document.getElementById('legend').innerHTML = '<b>Legend</b>' + Object.keys(KIND).filter(function (k) { return count[k]; }).map(function (k) {
+      return '<span><i style="background:' + css('--k-' + k + '-fill') + ';border-color:' + css('--k-' + k + '-line') + '"></i>' + KIND[k] + ' <em>' + count[k] + '</em></span>';
+    }).join('');
+  }
+  function open(id) {
+    var n = byId[id]; if (!n) return; sel = id; hover(id);
+    var src = D.evidence[id] || [], line = css('--k-' + n.kind + '-line');
+    var ins = edges.filter(function (e) { return e.to === id; }).map(function (e) { return e.from; });
+    var outs = edges.filter(function (e) { return e.from === id; }).map(function (e) { return e.to; });
+    function links(a) { return a.filter(function (k, i) { return a.indexOf(k) === i; }).map(function (k) { return '<a data-go="' + esc(k) + '">' + esc((byId[k] || { title: k }).title) + '</a>'; }).join(', '); }
+    lens.innerHTML = '<div class="head"><button class="x" title="Close (Esc)">×</button><span class="kind" style="color:' + line + ';border-color:' + line + '">' + KIND[n.kind] + '</span>' +
+      '<h3>' + esc(n.title) + '</h3>' + (n.sub ? '<div class="sub">' + esc(n.sub) + '</div>' : '') +
+      (ins.length ? '<div class="rel">← from ' + links(ins) + '</div>' : '') + (outs.length ? '<div class="rel">→ to ' + links(outs) + '</div>' : '') + '</div>' +
+      '<div class="body">' + (src.length ? src.map(srcHtml).join('') : '<p class="problems">No source cited.</p>') + '</div>';
+    lens.classList.add('open');
+    lens.querySelector('.x').onclick = close;
+    lens.querySelectorAll('[data-go]').forEach(function (a) { a.onclick = function () { open(a.getAttribute('data-go')); focusNode(a.getAttribute('data-go')); }; });
+  }
+  function srcHtml(s) {
+    var head = '<div class="p">' + (s.url ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.text) + ' ↗</a>' : '<span style="color:var(--ink);font-weight:600">' + esc(s.text) + '</span>') +
+      (s.total ? '<span>' + s.total + ' lines</span>' : '') + (s.missing ? '<span class="problems">missing</span>' : '') + '</div>';
+    if (s.entries) return '<div class="src">' + head + '<ul>' + s.entries.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') + '</ul></div>';
+    if (s.code) return '<div class="src">' + head + '<pre>' + s.code.map(function (l, i) { return '<div><b>' + (s.from + i) + '</b>' + esc(l) + '</div>'; }).join('') +
+      (s.more ? '<div><b></b>… ' + s.more + ' more lines</div>' : '') + '</pre></div>';
+    return '<div class="src">' + head + '</div>';
+  }
+  function close() { sel = null; lens.classList.remove('open'); hover(null); }
+
   function render() {
     root.setAttribute('data-theme', dark ? 'dark' : 'light');
-    mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'neutral',
-      themeVariables: { fontSize: '17px' },
-      flowchart: { htmlLabels: true, curve: 'basis', padding: 16, nodeSpacing: 36, rankSpacing: 56, wrappingWidth: 180 }, fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif' });
-    var pal = dark
-      ? { plain: '#2a2f3a,#7d8590,#e6edf3', run: '#16304f,#4c8dff,#e6edf3', store: '#3a2a12,#d29922,#f0e6d2', decide: '#2d1f44,#a371f7,#ece2ff' }
-      : { plain: '#ffffff,#8c959f,#1f2328', run: '#e8f0fe,#2f6feb,#0b2a5b', store: '#fff4e0,#bf8700,#4d3800', decide: '#f3ecff,#8250df,#3b1e75' };
-    var extra = Object.keys(pal).map(function (k) { var c = pal[k].split(','); return 'classDef k_' + k + ' fill:' + c[0] + ',stroke:' + c[1] + ',color:' + c[2] + ',stroke-width:1.5px'; });
-    var byKind = {}; D.nodes.forEach(function (n) { (byKind[n.kind] = byKind[n.kind] || []).push(n.id); });
-    Object.keys(byKind).forEach(function (k) { extra.push('class ' + byKind[k].join(',') + ' k_' + k); });
-    mermaid.render('dg' + Date.now(), D.source.replace(/\s*$/, '\n') + extra.join('\n') + '\n').then(function (r) {
-      canvas.innerHTML = r.svg;
-      canvas.querySelectorAll('g.node').forEach(function (g) {
-        g.addEventListener('click', function (e) { e.stopPropagation(); var id = idOf(g); if (id) show(id); });
-      });
-      fit(); if (sel) show(sel); else list();
+    document.querySelector('#theme span').textContent = dark ? 'Dark' : 'Light';
+    mermaid.initialize({ startOnLoad: false, securityLevel: 'antiscript', theme: 'base',
+      themeVariables: { fontFamily: css('--mono'), fontSize: '13px', primaryColor: css('--card'), primaryBorderColor: css('--line'),
+        lineColor: css('--faint'), textColor: css('--ink'), clusterBkg: 'transparent', clusterBorder: css('--group-line'), edgeLabelBackground: css('--card') },
+      flowchart: { htmlLabels: true, curve: 'step', padding: 18, nodeSpacing: 46, rankSpacing: 70, diagramPadding: 24, wrappingWidth: 230 } });
+    mermaid.render('dg' + Date.now(), D.render).then(function (r) {
+      canvas.innerHTML = r.svg; decorate(); legend(); fit(); if (sel) open(sel);
     }, function (err) {
-      canvas.innerHTML = '<pre style="color:var(--bad);padding:20px;white-space:pre-wrap">Mermaid could not draw this block:\n' + esc(err && err.message || err) + '</pre>';
-      list();
+      canvas.innerHTML = '<pre style="color:var(--bad);padding:24px;white-space:pre-wrap;font:13px var(--mono)">Mermaid could not draw this block:\n' + esc(err && err.message || err) + '</pre>';
     });
   }
 
   stage.addEventListener('wheel', function (e) {
-    e.preventDefault();
+    if (e.target.closest && e.target.closest('#lens')) return; e.preventDefault();
     var r = stage.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, k = Math.exp(-e.deltaY * 0.0015);
-    var nz = Math.min(6, Math.max(0.15, z * k)); x = px - (px - x) * nz / z; y = py - (py - y) * nz / z; z = nz; apply();
+    var nz = Math.min(5, Math.max(0.15, z * k)); x = px - (px - x) * nz / z; y = py - (py - y) * nz / z; z = nz; apply();
   }, { passive: false });
   var drag = null;
-  stage.addEventListener('mousedown', function (e) { if (e.target.closest && e.target.closest('g.node')) return; drag = { sx: e.clientX - x, sy: e.clientY - y, moved: false }; stage.classList.add('drag'); });
+  stage.addEventListener('mousedown', function (e) {
+    if (e.target.closest && (e.target.closest('g.node') || e.target.closest('#lens') || e.target.closest('.dock') || e.target.closest('.legend'))) return;
+    drag = { sx: e.clientX - x, sy: e.clientY - y, moved: false }; stage.classList.add('drag');
+  });
   window.addEventListener('mousemove', function (e) { if (!drag) return; drag.moved = true; x = e.clientX - drag.sx; y = e.clientY - drag.sy; apply(); });
-  window.addEventListener('mouseup', function () { if (drag && !drag.moved && sel) list(); drag = null; stage.classList.remove('drag'); });
-  function zoomBy(k) { var cx = stage.clientWidth / 2, cy = stage.clientHeight / 2, nz = Math.min(6, Math.max(0.15, z * k)); x = cx - (cx - x) * nz / z; y = cy - (cy - y) * nz / z; z = nz; apply(); }
-  document.getElementById('zin').onclick = function () { zoomBy(1.25); };
-  document.getElementById('zout').onclick = function () { zoomBy(0.8); };
+  window.addEventListener('mouseup', function () { if (drag && !drag.moved && sel) close(); drag = null; stage.classList.remove('drag'); });
+  function zoomBy(k) { var cx = stage.clientWidth / 2, cy = stage.clientHeight / 2, nz = Math.min(5, Math.max(0.15, z * k)); x = cx - (cx - x) * nz / z; y = cy - (cy - y) * nz / z; z = nz; apply(); }
+  document.getElementById('zin').onclick = function () { zoomBy(1.2); };
+  document.getElementById('zout').onclick = function () { zoomBy(1 / 1.2); };
   document.getElementById('fit').onclick = fit;
   document.getElementById('theme').onclick = function () { dark = !dark; try { localStorage.setItem('dev-diagram-theme', dark ? 'dark' : 'light'); } catch (e) {} render(); };
+  document.getElementById('present').onclick = function () {
+    var on = !document.body.classList.contains('present'); document.body.classList.toggle('present', on);
+    if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
+    if (!on && document.fullscreenElement) document.exitFullscreen();
+    setTimeout(fit, 150);
+  };
+  document.addEventListener('fullscreenchange', function () { if (!document.fullscreenElement) { document.body.classList.remove('present'); setTimeout(fit, 150); } });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') close();
+    if (e.key === '/' && document.activeElement.tagName !== 'INPUT') { e.preventDefault(); document.getElementById('find').focus(); }
+  });
+  var find = document.getElementById('find');
+  function match(n, q) { return (n.title + ' ' + n.sub + ' ' + n.id).toLowerCase().indexOf(q) >= 0; }
+  find.addEventListener('input', function () {
+    var q = find.value.trim().toLowerCase();
+    canvas.querySelectorAll('g.node').forEach(function (g) { var n = byId[idOf(g)]; var hit = !!q && !!n && match(n, q); g.classList.toggle('hit', hit); g.classList.toggle('dim', !!q && !hit); });
+  });
+  find.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return; var q = find.value.trim().toLowerCase();
+    var n = D.nodes.filter(function (k) { return match(k, q); })[0];
+    if (n) { find.value = ''; find.dispatchEvent(new Event('input')); open(n.id); focusNode(n.id); find.blur(); }
+  });
+  var em = document.getElementById('exportm');
+  document.getElementById('exportb').onclick = function (e) { e.stopPropagation(); em.classList.toggle('open'); };
+  document.addEventListener('click', function () { em.classList.remove('open'); });
+  function svgText() {
+    var svg = canvas.querySelector('svg').cloneNode(true), s = size();
+    svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); svg.setAttribute('width', s.w); svg.setAttribute('height', s.h);
+    svg.querySelectorAll('.dim, .edge-dim, .sel, .hit').forEach(function (el) { el.classList.remove('dim', 'edge-dim', 'sel', 'hit'); });
+    var vars = ['--card', '--ink', '--mono', '--group-fill', '--group-line', '--group-ink'].map(function (v) { return v + ':' + css(v); }).join(';');
+    var st = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+    st.textContent = 'svg{' + vars + ';background:' + css('--bg') + '}' + Array.prototype.map.call(document.styleSheets[0].cssRules, function (r) { return r.cssText; })
+      .filter(function (t) { return t.indexOf('#canvas') === 0; }).map(function (t) { return t.replace(/#canvas /g, ''); }).join('\n');
+    svg.insertBefore(st, svg.firstChild);
+    return new XMLSerializer().serializeToString(svg);
+  }
+  function save(blob, name) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000); }
+  em.querySelectorAll('button').forEach(function (b) { b.onclick = function () {
+    var kind = b.getAttribute('data-x'), name = D.name || 'diagram';
+    if (kind === 'svg') save(new Blob([svgText()], { type: 'image/svg+xml' }), name + '.svg');
+    if (kind === 'md') { if (navigator.clipboard) navigator.clipboard.writeText(D.source); b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy Mermaid source'; }, 1500); }
+    if (kind === 'png') {
+      var s = size(), img = new Image(), c = document.createElement('canvas'); c.width = s.w * 2; c.height = s.h * 2;
+      img.onload = function () { var g = c.getContext('2d'); g.fillStyle = css('--bg'); g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        try { c.toBlob(function (bl) { if (bl) save(bl, name + '.png'); }); } catch (err) { b.textContent = 'PNG blocked by the browser: use SVG'; } };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText());
+    }
+  }; });
+  document.querySelectorAll('[data-node]').forEach(function (a) { a.onclick = function () { stage.scrollIntoView({ behavior: 'smooth' }); open(a.getAttribute('data-node')); focusNode(a.getAttribute('data-node')); }; });
   window.addEventListener('resize', fit);
   render();
 })();

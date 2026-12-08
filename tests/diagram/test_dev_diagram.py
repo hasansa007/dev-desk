@@ -54,6 +54,10 @@ class Parse(unittest.TestCase):
         nodes, _, _ = diagram_parse("```mermaid\nflowchart LR\n  a[Screen (main)] -->|calls x(y)| b{ok?}\n```\n")
         self.assertEqual(nodes, ["a", "b"])
 
+    def test_an_id_that_starts_with_end_is_still_a_node(self):
+        nodes, _, _ = diagram_parse("```mermaid\nflowchart LR\n  endpoint[API] --> ending[Done]\n  end\n```\n")
+        self.assertEqual(nodes, ["endpoint", "ending"])
+
 
 class Check(unittest.TestCase):
     def setUp(self):
@@ -116,6 +120,19 @@ class Render(Check):
     def test_shapes_become_kinds(self):
         kinds = {n["id"]: n["kind"] for n in self.data(self.page())["nodes"]}
         self.assertEqual(kinds, {"ui": "plain", "api": "run", "db": "store"})
+
+    def test_a_br_splits_a_box_into_title_and_what_it_does(self):
+        d = self.data(self.page(DIAGRAM.replace("api(API)", "api(API<br>serves the screen)")))
+        api = [n for n in d["nodes"] if n["id"] == "api"][0]
+        self.assertEqual((api["title"], api["sub"]), ("API", "serves the screen"))
+        self.assertIn("class='nt'>API<", d["render"])
+
+    def test_a_file_source_carries_its_lines_and_a_folder_its_entries(self):
+        d = self.data(self.page())
+        api = d["evidence"]["api"][0]
+        self.assertEqual(api["from"], 2)
+        self.assertTrue(api["code"])
+        self.assertIn("api.txt", d["evidence"]["db"][1]["entries"])
 
     def test_no_remote_means_no_links_not_wrong_ones(self):
         d = self.data(self.page(slug=None))

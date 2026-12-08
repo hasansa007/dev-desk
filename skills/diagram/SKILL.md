@@ -142,14 +142,16 @@ Rules for the block, because the checker reads it:
 
 - **Give every node an id and a label once**: `id[Label]`, `id(Label)`, `id[(Label)]`, `id{Label}`.
   Ids are letters, digits, `_` and `-`. Edges may then use the bare id.
+- **Say what a box does under its name** with `<br>`: `store(Data store<br>src/data/store.js)`. The page
+  shows the first part as the title and the rest as a smaller line under it.
 - **The shape says what the box is**, and the rendered page colours it by shape:
 
   | Shape | Means | Example |
   |---|---|---|
-  | `id(Label)` rounded, blue | something that **runs**: a module, a service, a worker, a job | `worker(Transcode worker)` |
-  | `id[(Label)]` cylinder, amber | something that **stores**: a database, a file, a cache, a queue, a sheet | `queue[(Job queue)]` |
-  | `id{Label}` diamond, purple | a **decision** that sends data one way or another, and only that | `door{Which backend?}` |
-  | `id[Label]` plain | a person, a screen, or something outside the system | `upload[Upload a video]` |
+  | `id(Label)` rounded, green | something that **runs**: a module, a service, a worker, a job | `worker(Transcode worker)` |
+  | `id[(Label)]` cylinder, purple | something that **stores**: a database, a file, a cache, a queue, a sheet | `queue[(Job queue)]` |
+  | `id{Label}` diamond, red | a **decision** that sends data one way or another, and only that | `door{Which backend?}` |
+  | `id[Label]` plain, cyan | a person, a screen, or something outside the system | `upload[Upload a video]` |
 
   A debouncer or a cache is not a decision: it runs or it stores. Pick the shape by what the code does.
 - No `click` lines and no `style`/`classDef`: the page adds colour and click-through itself, and GitHub
@@ -178,8 +180,10 @@ python3 ~/.claude/.dev-root/scripts/dev.py diagram render docs/diagrams/<name>.m
 open "$SCRATCH/<name>.html"      # macOS; xdg-open on Linux. Only when the developer is at the machine
 ```
 
-One self-contained HTML file: the drawing coloured by shape, zoom and pan, light and dark, and a side
-panel where a click on any box lists its sources, each linked to GitHub at the `drawn-at` commit. It
+One self-contained HTML file: the drawing coloured by shape with a legend, zoom, pan, search and a
+present mode, light and dark, export to SVG or PNG, the notes as cards under the board, and a side panel
+where a click on any box shows what feeds it and what it feeds, and its sources: the cited lines
+themselves, each linked to GitHub at the `drawn-at` commit. It
 works offline (Mermaid is bundled in `scripts/vendor/`, nothing is fetched). It is ~3.6 MB, so it is not
 committed by default: the Markdown file is the source, and the page can be rebuilt from it at any time.
 Re-assert that HEAD did not move while you read:
