@@ -980,7 +980,6 @@ def diagram_problems(path: str, root: str) -> List[str]:
     return out
 
 
-MERMAID_JS = os.path.join("vendor", "mermaid-11.17.2.min.js")
 VIEWER = "diagram-viewer.html"
 
 
@@ -1023,34 +1022,95 @@ def html_escape(text: str) -> str:
 
 SNIPPET_LINES = 80
 DIAGRAM_BOX = re.compile(r'(?<![\w-])([A-Za-z_]\w*(?:-\w+)*)\s*(\[\(|\(\[|\(\(|\[\[|\{\{|\[|\(|\{)("[^"]*"|[^\]\)\}"]*)[\]\)\}]+')
+# One link between boxes: `-->`, `---`, `-.->`, `==>`, or text in the middle (`-- reads -->`), then an optional |label|.
+DIAGRAM_LINK = re.compile(r'\s*(?:--\s+([^|>]+?)\s+-->|-\.\s+([^|>]+?)\s+\.->|==\s+([^|>]+?)\s+==>|-->|---|-\.->|==>|===)\s*(?:\|([^|]*)\|)?\s*')
 
 
-def _notes_cards(md: str, problems: List[str]) -> str:
-    """The notes under a diagram as cards: one per `##`/`###` section, or one per paragraph when there are none."""
-    dots = ["var(--accent)", "#f0a33a", "var(--k-store-line)", "var(--k-run-line)", "var(--k-decide-line)"]
-    sections = re.split(r"^#{2,4} +(.+)$", md.strip(), flags=re.M)
-    cards = []
-    if len(sections) > 1:
-        if sections[0].strip():
-            cards.append(("", sections[0]))
-        cards += [(sections[i].strip(), sections[i + 1]) for i in range(1, len(sections) - 1, 2)]
-    else:
-        cards = [("", p) for p in re.split(r"\n\s*\n", md.strip()) if p.strip()]
+def diagram_graph(source: str) -> Dict[str, object]:
+    """The Mermaid block as data: boxes (title, what it does, kind, group), links in the order written, groups."""
+    nodes: Dict[str, Dict[str, str]] = {}
+    order: List[str] = []
+    edges: List[Dict[str, str]] = []
+    groups: List[Dict[str, object]] = []
+    stack: List[Dict[str, object]] = []
+
+    def box(m) -> str:
+        nid, opener, label = m.group(1), m.group(2), m.group(3).strip().strip('"')
+        if nodes.get(nid, {}).get("bare"):   # used bare in a link first, declared later: the declaration wins
+            del nodes[nid]
+            order.remove(nid)
+        if nid not in nodes:
+            # The shape says what a box is: a cylinder stores, a rounded box runs, a diamond decides.
+            kind = ("store" if opener == "[(" else "decide" if opener.startswith("{")
+                    else "run" if opener.startswith("(") or opener == "[[" else "plain")
+            parts = [x.strip() for x in re.split(r"<br\s*/?>", label) if x.strip()] or [nid]
+            nodes[nid] = {"id": nid, "title": parts[0], "sub": " · ".join(parts[1:]), "kind": kind,
+                          "group": stack[-1]["id"] if stack else ""}
+            order.append(nid)
+            if stack:
+                stack[-1]["nodes"].append(nid)
+        return nid
+
+    for raw in source.splitlines():
+        line = raw.strip()
+        words = line.split()
+        if not words or words[0].startswith("%%") or words[0] in ("flowchart", "graph"):
+            continue
+        if words[0] == "subgraph":
+            m = re.match(r'subgraph\s+([\w-]+)?\s*(?:\[(.*)\]|"(.*)")?\s*$', line)
+            gid = (m.group(1) if m and m.group(1) else "g%d" % len(groups))
+            label = ((m.group(2) or m.group(3)) if m else None) or gid
+            g = {"id": gid, "label": label.strip().strip('"'), "nodes": []}  # type: Dict[str, object]
+            groups.append(g)
+            stack.append(g)
+            continue
+        if words[0] == "end":
+            if stack:
+                stack.pop()
+            continue
+        if _diagram_skip(line):
+            continue
+        pieces = re.split(r"(\|[^|]*\|)", line)   # an edge label |...| is text, never a box
+        flat = "".join(pc if pc.startswith("|") else DIAGRAM_BOX.sub(box, pc) for pc in pieces)
+        parts = DIAGRAM_LINK.split(flat)
+        # split() gives: ids, then 4 captured label slots, then ids, ...
+        ends = [[x.strip() for x in parts[i].split("&") if x.strip()] for i in range(0, len(parts), 5)]
+        labels = [next((x for x in parts[i + 1:i + 5] if x), "") for i in range(0, len(parts) - 1, 5)]
+        for i, label in enumerate(labels):
+            for a in ends[i]:
+                for b in ends[i + 1]:
+                    for nid in (a, b):
+                        if nid not in nodes and re.match(r"^[A-Za-z_][\w-]*$", nid):
+                            nodes[nid] = {"id": nid, "title": nid, "sub": "", "kind": "plain",
+                                          "group": stack[-1]["id"] if stack else "", "bare": "1"}
+                            order.append(nid)
+                    if a in nodes and b in nodes:
+                        edges.append({"from": a, "to": b, "label": label.strip().strip('"')})
+    return {"nodes": [nodes[n] for n in order], "edges": edges, "groups": groups}
+
+
+def _diagram_drift(root: str, sha: str, paths: List[str]) -> List[str]:
+    """Commits after the drawing that touched these paths, newest first: what may have moved under the box."""
+    if not sha or not paths or not repo_root(root):
+        return []
+    code, out = run(["git", "log", "--format=%h %s", "%s..HEAD" % sha, "--"] + paths, root)
+    return out.splitlines()[:20] if code == 0 and out else []
+
+
+def diagram_open_prs(slug: str) -> List[Dict[str, object]]:
+    """Open pull requests and the files each one changes, read with gh; empty when gh is missing or offline."""
+    pulls = _gh_json(["api", "repos/%s/pulls?state=open&per_page=30" % slug]) or []
     out = []
-    if problems:
-        out.append('<div class="card wide" style="--dot:var(--bad)"><h4>Stale sources</h4><ul class="problems">%s</ul></div>'
-                   % "".join("<li>%s</li>" % html_escape(p) for p in problems))
-    for i, (head, body) in enumerate(cards):
-        if not head:
-            bold = re.search(r"\*\*([^*]+)\*\*", body)
-            head = bold.group(1) if bold else ""
-        out.append('<div class="card" style="--dot:%s">%s%s</div>' % (
-            dots[i % len(dots)], "<h4>%s</h4>" % _inline_md(head) if head else "", _md_to_html(body)))
-    return "\n".join(out)
+    for pr in pulls if isinstance(pulls, list) else []:
+        files = _gh_json(["api", "repos/%s/pulls/%d/files?per_page=100" % (slug, pr["number"])]) or []
+        out.append({"number": pr["number"], "title": pr.get("title", ""), "url": pr.get("html_url", ""),
+                    "files": [f["filename"] for f in files if isinstance(f, dict) and "filename" in f]})
+    return out
 
 
-def diagram_render(path: str, root: str, slug: Optional[str] = None) -> str:
-    """One self-contained HTML page for a diagram file: the drawing, its sources per box, its notes."""
+def diagram_render(path: str, root: str, slug: Optional[str] = None,
+                   prs: Optional[List[Dict[str, object]]] = None) -> str:
+    """One self-contained HTML page for a diagram file: the map, its story, each box's code and sources, its cycle."""
     with open(path, encoding="utf-8") as fh:
         text = fh.read()
     nodes, evidence, _ = diagram_parse(text)
@@ -1067,40 +1127,15 @@ def diagram_render(path: str, root: str, slug: Optional[str] = None) -> str:
     block = re.search(r"```mermaid\n(.*?)```", body, re.S)
     source = block.group(1) if block else ""
     after = body[block.end():] if block else body
-    notes = after.split("\n## Evidence", 1)
-
-    titles, kinds = {}, {}
-
-    def box(m) -> str:
-        nid, opener, label = m.group(1), m.group(2), m.group(3).strip().strip('"')
-        # The shape says what a box is: a cylinder stores, a rounded box runs, a diamond decides.
-        kinds.setdefault(nid, "store" if opener == "[(" else "decide" if opener.startswith("{")
-                         else "run" if opener.startswith("(") or opener == "[[" else "plain")
-        parts = [x.strip() for x in re.split(r"<br\s*/?>", label) if x.strip()] or [nid]
-        titles.setdefault(nid, (parts[0], " · ".join(parts[1:])))
-        t, sub = titles[nid]
-        inner = "<span class='nt'>%s</span>" % html_escape(t).replace('"', "'")
-        if sub:
-            inner += "<span class='ns'>%s</span>" % html_escape(sub).replace('"', "'")
-        return '%s["<span class=\'nl\'>%s</span>"]' % (nid, inner)
-
-    # Every box is drawn as one card shape, coloured by what its source shape said it is.
-    out_lines = []
-    for line in source.splitlines():
-        if _diagram_skip(line):
-            out_lines.append(line)
-            continue
-        pieces = re.split(r"(\|[^|]*\|)", line)   # an edge label |...| is text, never a box
-        out_lines.append("".join(pc if pc.startswith("|") else DIAGRAM_BOX.sub(box, pc) for pc in pieces))
-    rendered = "\n".join(out_lines)
-
+    notes = after.split("\n## Evidence", 1)[0]
+    graph = diagram_graph(source)
     sha = front.get("drawn-at") or head_sha(root) or ""
 
     def link(src: str) -> Dict[str, object]:
         sm = DIAGRAM_SRC.match(src)
         rel = sm.group("path") if sm else src
         full = os.path.join(root, rel)
-        item = {"text": src, "url": ""}  # type: Dict[str, object]
+        item = {"text": src, "path": rel, "url": ""}  # type: Dict[str, object]
         if slug and sha:
             url = "https://github.com/%s/%s/%s/%s" % (slug, "tree" if os.path.isdir(full) else "blob", sha, rel)
             if sm and sm.group("a"):
@@ -1122,38 +1157,25 @@ def diagram_render(path: str, root: str, slug: Optional[str] = None) -> str:
         return item
 
     problems = diagram_problems(path, root)
+    ev = {n: [link(x) for x in srcs] for n, srcs in evidence.items()}
+    cycle = {}  # type: Dict[str, Dict[str, object]]
+    for n in nodes:
+        paths = [str(x["path"]) for x in ev.get(n, [])]
+        touched = [{"number": pr["number"], "title": pr["title"], "url": pr["url"]} for pr in (prs or [])
+                   if any(f == p or f.startswith(p.rstrip("/") + "/") for f in pr["files"] for p in paths)]
+        cycle[n] = {"drift": _diagram_drift(root, sha, [p for p in paths if os.path.exists(os.path.join(root, p))]),
+                    "prs": touched, "stale": [p for p in problems if p.startswith("node `%s`" % n)]}
     data = {
         "name": os.path.splitext(os.path.basename(path))[0],
-        "source": source,
-        "render": rendered,
-        "nodes": [{"id": n, "title": titles.get(n, (n, ""))[0], "sub": titles.get(n, (n, ""))[1],
-                   "kind": kinds.get(n, "plain")} for n in nodes],
-        "evidence": {n: [link(x) for x in srcs] for n, srcs in evidence.items()},
-        "problems": problems,
+        "title": title, "kind": front.get("kind", ""), "sha": sha[:10], "slug": slug or "",
+        "nodes": graph["nodes"], "edges": graph["edges"], "groups": graph["groups"],
+        "evidence": ev, "problems": problems, "cycle": cycle,
     }
-    meta = []
-    if front.get("kind"):
-        meta.append(html_escape(front["kind"]))
-    if sha:
-        meta.append("drawn at <code>%s</code>" % html_escape(sha[:10]))
-    if slug:
-        meta.append(html_escape(slug))
-    meta.append("%d boxes" % len(nodes))
-    meta.append('<span class="badge ok">every source checked</span>' if not problems
-                else '<span class="badge bad">%d stale source%s</span>' % (len(problems), "" if len(problems) == 1 else "s"))
-    notes_html = _notes_cards(notes[0], problems)
-    rows = "".join('<tr><td><a data-node="%s">%s</a></td><td>%s</td></tr>' % (
-        html_escape(n), html_escape(titles.get(n, (n, ""))[0]), ", ".join("<code>%s</code>" % html_escape(x) for x in evidence.get(n, [])))
-        for n in nodes)
-    notes_html += '<div class="card wide" style="--dot:var(--ok)"><h4>Sources</h4><table><tr><th>Box</th><th>Cited</th></tr>%s</table></div>' % rows
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, VIEWER), encoding="utf-8") as fh:
         page = fh.read()
-    with open(os.path.join(here, MERMAID_JS), encoding="utf-8") as fh:
-        mermaid_js = fh.read().replace("</script", "<\\/script")
     payload = json.dumps(data).replace("</", "<\\/")
-    for key, value in (("__TITLE__", html_escape(title)), ("__META__", " · ".join(meta)),
-                       ("__NOTES__", notes_html), ("__DATA__", payload), ("__MERMAID__", mermaid_js)):
+    for key, value in (("__TITLE__", html_escape(title)), ("__NOTES__", _md_to_html(notes)), ("__DATA__", payload)):
         page = page.replace(key, value)
     return page
 
@@ -1161,7 +1183,9 @@ def diagram_render(path: str, root: str, slug: Optional[str] = None) -> str:
 def cmd_diagram_render(args) -> int:
     root = repo_root() or os.getcwd()
     out = args.out or os.path.splitext(args.file)[0] + ".html"
-    page = diagram_render(args.file, root, remote_slug(root))
+    slug = remote_slug(root)
+    prs = diagram_open_prs(slug) if slug and not args.offline else []
+    page = diagram_render(args.file, root, slug, prs)
     with open(out, "w", encoding="utf-8") as fh:
         fh.write(page)
     print(out)
@@ -1243,6 +1267,7 @@ def build_parser() -> argparse.ArgumentParser:
     ar_r = asub.add_parser("render", help="write one self-contained HTML page for a diagram")
     ar_r.add_argument("file")
     ar_r.add_argument("--out", help="where the page goes; default: beside the .md, as .html")
+    ar_r.add_argument("--offline", action="store_true", help="do not ask GitHub which open PRs touch each box")
     ar_r.set_defaults(func=cmd_diagram_render)
 
     dr = sub.add_parser("doctor", help="check the environment this family needs")

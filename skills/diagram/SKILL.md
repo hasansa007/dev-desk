@@ -176,16 +176,24 @@ citation: fix the row, or the node, and run it again. **Never hand back a diagra
 pass.** Then render the page, into `$SCRATCH` unless `--out` was given:
 
 ```bash
-python3 ~/.claude/.dev-root/scripts/dev.py diagram render docs/diagrams/<name>.md --out "$SCRATCH/<name>.html"
+python3 ~/.claude/.dev-root/scripts/dev.py diagram render docs/diagrams/<name>.md --out "$SCRATCH/<name>.html"   # --offline: no PR lookup
 open "$SCRATCH/<name>.html"      # macOS; xdg-open on Linux. Only when the developer is at the machine
 ```
 
-One self-contained HTML file: the drawing coloured by shape with a legend, zoom, pan, search and a
-present mode, light and dark, export to SVG or PNG, the notes as cards under the board, and a side panel
-where a click on any box shows what feeds it and what it feeds, and its sources: the cited lines
-themselves, each linked to GitHub at the `drawn-at` commit. It
-works offline (Mermaid is bundled in `scripts/vendor/`, nothing is fetched). It is ~3.6 MB, so it is not
-committed by default: the Markdown file is the source, and the page can be rebuilt from it at any time.
+One self-contained HTML file (~100 KB) that draws the diagram itself, with no Mermaid inside:
+
+- **Map**: one icon tile per box, coloured by shape, in left-to-right order of the links, the diagram's
+  `subgraph`s as lanes, the lines straight or with square corners. Hover a box to light up its links.
+- **Story**: plays the links one at a time, in the order they are written in the block, with the
+  link's label as the caption. **Write the links in the order the data really moves.**
+- **Cycle**: rings the boxes that an open PR changes (read with `gh`), that changed after `drawn-at`
+  (`git log`), or whose source is stale. `--offline` skips the PR lookup.
+- Click a box: a panel with tabs. Overview (what feeds it, what it feeds, open work, commits since the
+  drawing), Code (the cited lines, with a chip per function that jumps to it), Sources (each one, with
+  its GitHub link at `drawn-at`).
+
+Notes under the diagram open from the notes button. The page is not committed by default: the
+Markdown file is the source, and the page can be rebuilt from it at any time.
 Re-assert that HEAD did not move while you read:
 
 ```bash

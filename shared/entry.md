@@ -268,8 +268,8 @@ simply be missing after a clone, taking mobile verification down with it.
 
 **Nothing third-party is fetched at run time.** `dev:diagram` writes Mermaid inside Markdown, which
 GitHub and most editors render, checks its citations with `dev diagram check`, and renders an offline
-page with `dev diagram render`, whose one third-party file, Mermaid (MIT), is vendored in
-`scripts/vendor/` at a pinned version. It replaced `dev:arch` and its run-time download of Archify on
+page with `dev diagram render`, which lays the diagram out itself and ships no third-party code
+(ADR 0066). It replaced `dev:arch` and its run-time download of Archify on
 2026-12-08 (ADR 0065).
 
 `dev:docs` reads `PROJECT_MAP.md` as its *subject*, not as context load — checking whether it is

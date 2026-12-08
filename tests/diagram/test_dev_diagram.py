@@ -10,11 +10,11 @@ import unittest
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
 sys.path.insert(0, REPO_ROOT)
 
-import hashlib  # noqa: E402
 import json  # noqa: E402
 import re  # noqa: E402
+import subprocess  # noqa: E402
 
-from scripts.dev import MERMAID_JS, diagram_parse, diagram_problems, diagram_render  # noqa: E402
+from scripts.dev import diagram_graph, diagram_parse, diagram_problems, diagram_render  # noqa: E402
 
 DIAGRAM = """---
 type: diagram
@@ -101,11 +101,33 @@ class Check(unittest.TestCase):
         self.assertEqual(self.check(text), [])
 
 
+class Graph(unittest.TestCase):
+    def test_links_keep_their_order_labels_and_groups(self):
+        g = diagram_graph("""flowchart LR
+  subgraph app[The app]
+    ui[Screen<br>what you see] --> api(API)
+  end
+  api -- reads --> db[(Store)]
+  api -->|writes| db
+  a & b --> c
+""")
+        self.assertEqual([(e["from"], e["to"], e["label"]) for e in g["edges"]],
+                         [("ui", "api", ""), ("api", "db", "reads"), ("api", "db", "writes"),
+                          ("a", "c", ""), ("b", "c", "")])
+        self.assertEqual(g["groups"], [{"id": "app", "label": "The app", "nodes": ["ui", "api"]}])
+        ui = g["nodes"][0]
+        self.assertEqual((ui["title"], ui["sub"], ui["kind"], ui["group"]), ("Screen", "what you see", "plain", "app"))
+
+    def test_a_box_used_bare_before_it_is_declared_takes_its_declaration(self):
+        g = diagram_graph("flowchart LR\n  a --> b\n  b(Worker)\n")
+        self.assertEqual({n["id"]: (n["title"], n["kind"]) for n in g["nodes"]}, {"a": ("a", "plain"), "b": ("Worker", "run")})
+
+
 class Render(Check):
-    def page(self, text=DIAGRAM, slug="o/r"):
+    def page(self, text=DIAGRAM, slug="o/r", prs=None):
         with open(self.path, "w") as fh:
             fh.write(text)
-        return diagram_render(self.path, self.root, slug)
+        return diagram_render(self.path, self.root, slug, prs)
 
     def data(self, page):
         return json.loads(re.search(r'<script id="data" type="application/json">(.*?)</script>', page, re.S).group(1))
@@ -121,41 +143,51 @@ class Render(Check):
         kinds = {n["id"]: n["kind"] for n in self.data(self.page())["nodes"]}
         self.assertEqual(kinds, {"ui": "plain", "api": "run", "db": "store"})
 
-    def test_a_br_splits_a_box_into_title_and_what_it_does(self):
-        d = self.data(self.page(DIAGRAM.replace("api(API)", "api(API<br>serves the screen)")))
-        api = [n for n in d["nodes"] if n["id"] == "api"][0]
-        self.assertEqual((api["title"], api["sub"]), ("API", "serves the screen"))
-        self.assertIn("class='nt'>API<", d["render"])
-
     def test_a_file_source_carries_its_lines_and_a_folder_its_entries(self):
         d = self.data(self.page())
         api = d["evidence"]["api"][0]
-        self.assertEqual(api["from"], 2)
-        self.assertTrue(api["code"])
+        self.assertEqual((api["from"], len(api["code"]), api["total"]), (2, 2, 3))
         self.assertIn("api.txt", d["evidence"]["db"][1]["entries"])
 
     def test_no_remote_means_no_links_not_wrong_ones(self):
         d = self.data(self.page(slug=None))
         self.assertEqual(d["evidence"]["ui"][0]["url"], "")
 
-    def test_a_stale_source_shows_on_the_page(self):
+    def test_a_stale_source_marks_its_box(self):
         os.remove(os.path.join(self.root, "src", "ui.txt"))
-        page = self.page()
-        self.assertIn("1 stale source", page)
-        self.assertEqual(self.data(page)["problems"], ["node `ui`: src/ui.txt does not exist"])
+        d = self.data(self.page())
+        self.assertEqual(d["problems"], ["node `ui`: src/ui.txt does not exist"])
+        self.assertEqual(d["cycle"]["ui"]["stale"], d["problems"])
+        self.assertEqual(d["cycle"]["api"]["stale"], [])
+
+    def test_an_open_pr_marks_the_boxes_whose_files_it_changes(self):
+        prs = [{"number": 7, "title": "faster api", "url": "u", "files": ["src/api.txt"]},
+               {"number": 8, "title": "docs", "url": "u", "files": ["README.md"]}]
+        c = self.data(self.page(prs=prs))["cycle"]
+        self.assertEqual([p["number"] for p in c["api"]["prs"]], [7])
+        self.assertEqual([p["number"] for p in c["db"]["prs"]], [7])   # db cites the src folder
+        self.assertEqual(c["ui"]["prs"], [])
+
+    def test_commits_after_the_drawing_show_as_drift(self):
+        def git(*a):
+            subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *a], cwd=self.root, check=True, capture_output=True)
+        git("init", "-q")
+        git("add", "-A")
+        git("commit", "-qm", "drawn")
+        sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=self.root, capture_output=True, text=True).stdout.strip()
+        with open(os.path.join(self.root, "src", "api.txt"), "a") as fh:
+            fh.write("y\n")
+        git("commit", "-qam", "api moved")
+        c = self.data(self.page(DIAGRAM.replace("kind: dataflow", "kind: dataflow\ndrawn-at: " + sha)))["cycle"]
+        self.assertEqual([x.split(" ", 1)[1] for x in c["api"]["drift"]], ["api moved"])
+        self.assertEqual(c["ui"]["drift"], [])
 
     def test_the_page_is_self_contained_and_escapes_its_text(self):
         page = self.page(DIAGRAM.replace("# Build", "# Build <script>x</script>"))
         self.assertNotIn("<script>x</script>", page)
         self.assertNotIn("https://cdn", page)
-        self.assertEqual(page.count("</script>"), 3)  # data, mermaid, viewer: nothing inside closes one early
-
-    def test_the_vendored_mermaid_is_the_one_recorded(self):
-        path = os.path.join(REPO_ROOT, "scripts", MERMAID_JS)
-        with open(path, "rb") as fh:
-            digest = hashlib.sha256(fh.read()).hexdigest()
-        with open(os.path.join(REPO_ROOT, "scripts", "vendor", "README.md")) as fh:
-            self.assertIn(digest, fh.read())
+        self.assertNotIn("<script src", page)
+        self.assertEqual(page.count("</script>"), 2)  # data, viewer: nothing inside closes one early
 
 
 if __name__ == "__main__":
