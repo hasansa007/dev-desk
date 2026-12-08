@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for `dev diagram check` — run with: PYTHONPATH=. python3 tests/diagram/test_dev_diagram.py"""
+"""Tests for `dev atlas check` and `dev atlas render` — run with: PYTHONPATH=. python3 tests/atlas/test_dev_atlas.py"""
 
 import os
 import shutil
@@ -17,7 +17,7 @@ import subprocess  # noqa: E402
 from scripts.dev import diagram_graph, diagram_parse, diagram_problems, diagram_render  # noqa: E402
 
 DIAGRAM = """---
-type: diagram
+type: atlas
 kind: dataflow
 ---
 
@@ -99,6 +99,14 @@ class Check(unittest.TestCase):
     def test_a_description_only_diagram_skips_evidence(self):
         text = DIAGRAM.replace("kind: dataflow", "kind: dataflow\nevidence: none").split("## Evidence")[0]
         self.assertEqual(self.check(text), [])
+
+
+class Cli(unittest.TestCase):
+    def test_atlas_and_its_old_name_both_parse(self):
+        from scripts.dev import build_parser
+        for name in ("atlas", "diagram"):
+            args = build_parser().parse_args([name, "render", "m.md", "--offline"])
+            self.assertEqual((args.file, args.offline), ("m.md", True))
 
 
 class Graph(unittest.TestCase):

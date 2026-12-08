@@ -900,7 +900,8 @@ def cmd_doctor(args) -> int:
 
 # ---------------------------------------------------------------- diagram check
 
-DIAGRAM_DIR = os.path.join("docs", "diagrams")
+DIAGRAM_DIR = os.path.join("docs", "atlas")
+DIAGRAM_DIRS = (DIAGRAM_DIR, os.path.join("docs", "diagrams"))   # docs/diagrams: where dev:diagram put them before ADR 0066
 DIAGRAM_SKIP = {"subgraph", "end", "classDef", "class", "style", "linkStyle", "click", "direction"}
 
 
@@ -1194,12 +1195,12 @@ def cmd_diagram_render(args) -> int:
 
 def cmd_diagram(args) -> int:
     root = repo_root() or os.getcwd()
-    folder = os.path.join(root, DIAGRAM_DIR)
     files = args.files
-    if not files and os.path.isdir(folder):
-        files = sorted(os.path.join(folder, f) for f in os.listdir(folder) if f.endswith(".md"))
     if not files:
-        print("no diagrams in %s" % DIAGRAM_DIR)
+        files = [os.path.join(root, d, f) for d in DIAGRAM_DIRS if os.path.isdir(os.path.join(root, d))
+                 for f in sorted(os.listdir(os.path.join(root, d))) if f.endswith(".md")]
+    if not files:
+        print("no maps in %s" % " or ".join(DIAGRAM_DIRS))
         return 0
     failed = 0
     for f in files:
@@ -1213,6 +1214,20 @@ def cmd_diagram(args) -> int:
         else:
             print("ok    %s" % name)
     return 1 if failed else 0
+
+
+def _add_atlas(sub, name: str) -> None:
+    ar = sub.add_parser(name, help="check that every box of a docs/atlas map cites a file that exists, or render a map"
+                        if name == "atlas" else "the old name of atlas, kept so older calls still work")
+    asub = ar.add_subparsers(dest="action", required=True)
+    ac = asub.add_parser("check", help="check docs/atlas/*.md, or the files given")
+    ac.add_argument("files", nargs="*")
+    ac.set_defaults(func=cmd_diagram)
+    ar_r = asub.add_parser("render", help="write one self-contained HTML page for a diagram")
+    ar_r.add_argument("file")
+    ar_r.add_argument("--out", help="where the page goes; default: beside the .md, as .html")
+    ar_r.add_argument("--offline", action="store_true", help="do not ask GitHub which open PRs touch each box")
+    ar_r.set_defaults(func=cmd_diagram_render)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1259,16 +1274,8 @@ def build_parser() -> argparse.ArgumentParser:
     pj.add_argument("--apply", action="store_true", help="actually write; default is a dry run")
     pj.set_defaults(func=cmd_project)
 
-    ar = sub.add_parser("diagram", help="check that every node of a docs/diagrams diagram cites a file that exists")
-    asub = ar.add_subparsers(dest="action", required=True)
-    ac = asub.add_parser("check", help="check docs/diagrams/*.md, or the files given")
-    ac.add_argument("files", nargs="*")
-    ac.set_defaults(func=cmd_diagram)
-    ar_r = asub.add_parser("render", help="write one self-contained HTML page for a diagram")
-    ar_r.add_argument("file")
-    ar_r.add_argument("--out", help="where the page goes; default: beside the .md, as .html")
-    ar_r.add_argument("--offline", action="store_true", help="do not ask GitHub which open PRs touch each box")
-    ar_r.set_defaults(func=cmd_diagram_render)
+    for name in ("atlas", "diagram"):   # `diagram`: the name before ADR 0066, kept so old calls still work
+        _add_atlas(sub, name)
 
     dr = sub.add_parser("doctor", help="check the environment this family needs")
     dr.set_defaults(func=cmd_doctor)

@@ -23,7 +23,7 @@ small deterministic helper.
 | Doors | 15 × `skills/<name>/SKILL.md`, plus the root `SKILL.md`, shipped as the Claude Code plugin `dev` (`.claude-plugin/`) |
 | Shared contracts | `shared/entry.md` (workspace + write boundary) and `shared/pipeline.md` (17 phases; 11–14 each have a door) — the files nearly every door reads |
 | Flow files | a file one flow reads lives with that flow ([ADR 0015](docs/adr/0015-files-live-with-the-flow-that-reads-them.md)): `platforms/web/` and `platforms/mobile/` hold each platform's `MASTER_PROMPT.md`, `FEATURE_PROMPT.md` and Phase 10/11/14 overlays (`pipeline-web.md`; `pipeline-{ios,android,kmp}.md`); `skills/prod/prod-secrets*.md` is the production secrets pre-flight |
-| Helper CLI | `scripts/dev.py` — **stdlib only**, Python 3.9-compatible. `state` · `board` · `run` · `doctor` · `project` · `diagram check` |
+| Helper CLI | `scripts/dev.py` — **stdlib only**, Python 3.9-compatible. `state` · `board` · `run` · `doctor` · `project` · `atlas check` · `atlas render` |
 | Hooks | `hooks/*.sh` — bash + `jq`, wired by `hooks/hooks.json` when installed as the plugin; a symlink install links them into `~/.claude/hooks/` by hand (`hooks/README.md`) |
 | Tests | stdlib `unittest`, one file per script under `tests/<area>/test_*.py`, run as `PYTHONPATH=. python3 <file>` |
 | CI | `.github/workflows/` — `line-budget.yml` (sums `shared/pipeline.md` + `shared/pipeline/*.md` against the ceiling and count in `docs/guide/CONTRIBUTING.md`; it measured the index alone from the 2026-09-14 split until #90 and was red on every run for a week),  and `tests.yml`. Each installed **on its own**; `hooks/pr-gates.yml`, beside the `pr-gates.sh` hook that mirrors it, is a template for *other* repos and is deliberately never installed here |

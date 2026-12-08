@@ -1,4 +1,4 @@
-# 0066 — The diagram page draws itself; Mermaid is no longer inlined
+# 0066 — The diagram page draws itself, and `dev:diagram` becomes `dev:atlas`
 
 Status:  Accepted
 Date:    2026-12-08
@@ -27,6 +27,12 @@ a reader as much as an extra box, and readers follow one steady direction when t
 3. Three views: **Map**, **Story** (the links played in written order) and **Cycle** (open PRs from
    `gh`, commits after `drawn-at` from `git log`, stale sources from `dev diagram check`). A box opens
    a panel with Overview, Code and Sources tabs.
+
+4. **The door is renamed `dev:atlas`**, `dev atlas check` / `dev atlas render`, and new maps land in
+   `docs/atlas/`. Each diagram is one map of the project's atlas. `docs/diagrams/` is still read and
+   `dev diagram …` still runs, so repos drawn before the rename keep working.
+
+> Chosen by the developer, 2026-12-08: `dev:atlas`, over `dev:map`, `dev:pulse` and keeping `dev:diagram`.
 
 ## Rejected
 

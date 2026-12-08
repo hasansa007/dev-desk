@@ -84,4 +84,4 @@ ADRs marked *superseded* are history, not rules in force.
 | [0063](0063-quit-is-the-only-way-out-and-it-keeps-what-was-running.md) | Quit is the only way out, it asks, and it keeps what was running to resume | Accepted, superseded by 0064 |
 | [0064](0064-dev-desk-is-a-plugin-and-the-mac-app-is-removed.md) | Dev Desk is a Claude Code plugin; the Mac app is removed, and 21 doors become 15 | Accepted |
 | [0065](0065-diagrams-are-mermaid-in-markdown-and-archify-is-removed.md) | Diagrams are Mermaid in Markdown; Archify and `dev:arch` are removed | Accepted, amended by 0066 |
-| [0066](0066-the-diagram-page-draws-itself.md) | The diagram page draws itself: Map, Story and Cycle; Mermaid is no longer inlined | Accepted |
+| [0066](0066-the-diagram-page-draws-itself.md) | The diagram page draws itself (Map, Story, Cycle), and `dev:diagram` becomes `dev:atlas` | Accepted |
