@@ -169,6 +169,7 @@ pre i{font-style:normal}
 'use strict';
 const D = JSON.parse(document.getElementById('data').textContent);
 const $ = s => document.querySelector(s);
+const safe = u => /^https:\/\//.test(u || '') ? u : '';   // only https links, never javascript:
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const W = 150, H = 104, GX = 96, GY = 44, PAD = 34, LANE_TOP = 40;
 
@@ -182,7 +183,7 @@ const KIND_NAME = {plain:'Screen, person or outside', run:'Runs', decide:'Decide
 const icon = (k, cls) => `<svg class="${cls||'k'}" viewBox="0 0 24 24" style="stroke:var(--${k})">${ICON[k]}</svg>`;
 
 // ------------------------------------------------------------ graph
-const N = {}; D.nodes.forEach((n, i) => { N[n.id] = Object.assign(n, {i, out: [], inn: []}); });
+const N = Object.create(null); D.nodes.forEach((n, i) => { N[n.id] = Object.assign(n, {i, out: [], inn: []}); });
 D.edges.forEach((e, k) => { e.k = k; N[e.from].out.push(e); N[e.to].inn.push(e); });
 
 // Columns: the longest path from a start, following the links forward. A link that closes a loop is set aside.
@@ -337,7 +338,8 @@ world.addEventListener('click', ev => { const t = ev.target.closest('.tile'); if
 
 // ------------------------------------------------------------ views
 let view = 'map', step = 0, timer = null, sel = null;
-const C = D.cycle || {};
+const C = Object.assign(Object.create(null), D.cycle || {});
+const EV = Object.assign(Object.create(null), D.evidence || {});
 const prsAll = [...new Map(Object.values(C).flatMap(c => c.prs || []).map(p => [p.number, p])).values()];
 const drifted = D.nodes.filter(n => (C[n.id] || {}).drift && C[n.id].drift.length);
 const stale = D.nodes.filter(n => (C[n.id] || {}).stale && C[n.id].stale.length);
@@ -397,7 +399,7 @@ function functions(src){ const out = []; (src.code || []).forEach((l, i) => { fo
 
 let tab = 'overview';
 function open(id){
-  sel = id; const n = N[id], ev = D.evidence[id] || [], c = C[id] || {};
+  sel = id; const n = N[id], ev = EV[id] || [], c = C[id] || {};
   world.querySelectorAll('.tile').forEach(t => t.classList.toggle('sel', t.dataset.id === id));
   const ids = new Set([id, ...n.out.map(e => e.to), ...n.inn.map(e => e.from)]);
   if (view !== 'story') focus(ids, new Set([...n.out, ...n.inn].map(e => e.k)));
@@ -420,7 +422,7 @@ function open(id){
         <div class="st ${pr ? 'acc' : ''}"><b>${pr ? '#' + pr.number : '—'}</b>${pr ? 'open PR' : 'no open PR'}</div></div>
       ${n.inn.length ? `<div class="lbl">Fed by</div><div class="chips">${n.inn.map(e => `<span class="chip" data-go="${esc(e.from)}">${icon(N[e.from].kind, '')} ${esc(N[e.from].title)}${e.label ? ` <span style="color:var(--mute)">· ${esc(e.label)}</span>` : ''}</span>`).join('')}</div>` : ''}
       ${n.out.length ? `<div class="lbl">Feeds</div><div class="chips">${n.out.map(e => `<span class="chip" data-go="${esc(e.to)}">${icon(N[e.to].kind, '')} ${esc(N[e.to].title)}${e.label ? ` <span style="color:var(--mute)">· ${esc(e.label)}</span>` : ''}</span>`).join('')}</div>` : ''}
-      ${(c.prs || []).length ? `<div class="lbl">Open work</div><div class="list">${c.prs.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener"><b>#${x.number}</b> ${esc(x.title)}</a>`).join('')}</div>` : ''}
+      ${(c.prs || []).length ? `<div class="lbl">Open work</div><div class="list">${c.prs.map(x => `<a href="${esc(safe(x.url))}" target="_blank" rel="noopener"><b>#${x.number}</b> ${esc(x.title)}</a>`).join('')}</div>` : ''}
       ${drift ? `<div class="lbl">Changed since drawn</div><div class="list">${c.drift.map(x => `<a ${D.slug ? `href="https://github.com/${esc(D.slug)}/commit/${esc(x.split(' ')[0])}" target="_blank" rel="noopener"` : ''}><small>${esc(x.split(' ')[0])}</small>${esc(x.split(' ').slice(1).join(' '))}</a>`).join('')}</div>` : ''}
       ${st ? `<div class="lbl">Stale</div>${c.stale.map(x => `<div class="problem">${esc(x)}</div>`).join('')}` : ''}`;
     body.querySelectorAll('[data-go]').forEach(x => x.onclick = () => open(x.dataset.go));
@@ -428,7 +430,7 @@ function open(id){
     const files = ev.filter(x => x.code);
     if (!files.length){ body.innerHTML = '<p class="empty">This box cites folders only. See Sources.</p>'; return; }
     body.innerHTML = (fns.length ? `<div class="chips" style="margin-bottom:6px">${fns.map((f, i) => `<span class="chip mono" data-f="${i}">${esc(f.name)}()</span>`).join('')}</div>` : '') +
-      files.map((x, fi) => `<div class="srcfile"><span>${esc(x.text)}</span>${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">GitHub ↗</a>` : ''}</div>
+      files.map((x, fi) => `<div class="srcfile"><span>${esc(x.text)}</span>${safe(x.url) ? `<a href="${esc(safe(x.url))}" target="_blank" rel="noopener">GitHub ↗</a>` : ''}</div>
       <pre data-file="${fi}">${x.code.map((l, i) => `<span data-l="${x.from + i}"><em>${x.from + i}</em>${paint(l)}</span>`).join('')}</pre>${x.more ? `<div class="more">… ${x.more} more lines on GitHub</div>` : ''}`).join('');
     body.querySelectorAll('[data-f]').forEach(ch => ch.onclick = () => { const f = fns[+ch.dataset.f], pre = body.querySelector(`pre[data-file="${files.indexOf(f.src)}"]`);
       body.querySelectorAll('.chip.on').forEach(x => x.classList.remove('on')); ch.classList.add('on');
@@ -438,7 +440,7 @@ function open(id){
       body.scrollTo({top: body.scrollTop + row.getBoundingClientRect().top - body.getBoundingClientRect().top - 90, behavior: 'smooth'}); });
   } else {
     body.innerHTML = ev.length ? ev.map(x => `<div class="src"><div class="row"><span>${x.missing ? '<span class="badmark">✕</span>' : '<span class="okmark">✓</span>'} ${esc(x.text)}</span>
-        ${x.url ? `<a href="${esc(x.url)}" target="_blank" rel="noopener">GitHub ↗</a>` : ''}</div>
+        ${safe(x.url) ? `<a href="${esc(safe(x.url))}" target="_blank" rel="noopener">GitHub ↗</a>` : ''}</div>
         ${x.missing ? '<div class="problem">does not exist any more</div>' : ''}${x.total ? `<div class="more">${x.total} lines in the file</div>` : ''}
         ${x.entries ? `<div class="ent">${x.entries.map(e => `<span>${esc(e)}</span>`).join('')}</div>` : ''}</div>`).join('')
       : '<p class="empty">No sources cited for this box.</p>';

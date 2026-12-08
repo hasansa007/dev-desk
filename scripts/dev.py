@@ -909,8 +909,8 @@ def _diagram_skip(line: str) -> bool:
     """A Mermaid line that declares no box: a group, a style, a comment."""
     words = line.split()
     return not words or words[0] in DIAGRAM_SKIP or words[0].startswith("%%")
-_DIAGRAM_NODE = re.compile(r"(?<![\w-])([A-Za-z_]\w*(?:-\w+)*)\s*[\[\(\{]")
-_DIAGRAM_LABEL = re.compile(r'\|[^|]*\||"[^"]*"|\[[^\]]*\]|\([^)]*\)|\{[^}]*\}')
+_DIAGRAM_NODE = re.compile(r"(?<![\w-])([A-Za-z_]\w*(?:-\w+)*)\s*(?:[\[\(\{]|>(?=[^\]]*\]))")
+_DIAGRAM_LABEL = re.compile(r'\|[^|]*\||"[^"]*"|\[[^\]]*\]|\([^)]*\)|\{[^}]*\}|(?<=\w)>[^\]]*\]')
 DIAGRAM_SRC = re.compile(r"^(?P<path>[^:]+?)(?::(?P<a>\d+)(?:-(?P<b>\d+))?)?$")
 
 
@@ -1022,9 +1022,10 @@ def html_escape(text: str) -> str:
 
 
 SNIPPET_LINES = 80
-DIAGRAM_BOX = re.compile(r'(?<![\w-])([A-Za-z_]\w*(?:-\w+)*)\s*(\[\(|\(\[|\(\(|\[\[|\{\{|\[|\(|\{)("[^"]*"|[^\]\)\}"]*)[\]\)\}]+')
+DIAGRAM_BOX = re.compile(r'(?<![\w-])([A-Za-z_]\w*(?:-\w+)*)\s*(\[\(|\(\[|\(\(|\[\[|\{\{|\[|\(|\{|>)("[^"]*"|[^\]\)\}"]*)[\]\)\}]+')
 # One link between boxes: `-->`, `---`, `-.->`, `==>`, or text in the middle (`-- reads -->`), then an optional |label|.
-DIAGRAM_LINK = re.compile(r'\s*(?:--\s+([^|>]+?)\s+-->|-\.\s+([^|>]+?)\s+\.->|==\s+([^|>]+?)\s+==>|-->|---|-\.->|==>|===)\s*(?:\|([^|]*)\|)?\s*')
+DIAGRAM_LINK = re.compile(r'\s*(?:--\s+([^|>]+?)\s+-->|-\.\s+([^|>]+?)\s+\.->|==\s+([^|>]+?)\s+==>'
+                          r'|<?(?:-{2,}|={2,}|-\.+-)[>ox]?)\s*(?:\|([^|]*)\|)?\s*')
 
 
 def diagram_graph(source: str) -> Dict[str, object]:
@@ -1071,6 +1072,7 @@ def diagram_graph(source: str) -> Dict[str, object]:
             continue
         if _diagram_skip(line):
             continue
+        line = re.sub(r":::[\w-]+", "", line).rstrip(";").strip()   # a class suffix and a closing `;` are not boxes
         pieces = re.split(r"(\|[^|]*\|)", line)   # an edge label |...| is text, never a box
         flat = "".join(pc if pc.startswith("|") else DIAGRAM_BOX.sub(box, pc) for pc in pieces)
         parts = DIAGRAM_LINK.split(flat)
@@ -1092,8 +1094,8 @@ def diagram_graph(source: str) -> Dict[str, object]:
 
 def _diagram_drift(root: str, sha: str, paths: List[str]) -> List[str]:
     """Commits after the drawing that touched these paths, newest first: what may have moved under the box."""
-    if not sha or not paths or not repo_root(root):
-        return []
+    if not re.match(r"^[0-9a-fA-F]{4,40}$", sha or "") or not paths or not repo_root(root):
+        return []   # a drawn-at that is not a sha is never handed to git, where `-x` would read as an option
     code, out = run(["git", "log", "--format=%h %s", "%s..HEAD" % sha, "--"] + paths, root)
     return out.splitlines()[:20] if code == 0 and out else []
 
@@ -1137,6 +1139,10 @@ def diagram_render(path: str, root: str, slug: Optional[str] = None,
         rel = sm.group("path") if sm else src
         full = os.path.join(root, rel)
         item = {"text": src, "path": rel, "url": ""}  # type: Dict[str, object]
+        here = os.path.realpath(root)
+        if not os.path.realpath(full).startswith(here + os.sep) and os.path.realpath(full) != here:
+            item["missing"] = True   # outside the repo: never read into a page that may be shared
+            return item
         if slug and sha:
             url = "https://github.com/%s/%s/%s/%s" % (slug, "tree" if os.path.isdir(full) else "blob", sha, rel)
             if sm and sm.group("a"):
@@ -1164,7 +1170,8 @@ def diagram_render(path: str, root: str, slug: Optional[str] = None,
         paths = [str(x["path"]) for x in ev.get(n, [])]
         touched = [{"number": pr["number"], "title": pr["title"], "url": pr["url"]} for pr in (prs or [])
                    if any(f == p or f.startswith(p.rstrip("/") + "/") for f in pr["files"] for p in paths)]
-        cycle[n] = {"drift": _diagram_drift(root, sha, [p for p in paths if os.path.exists(os.path.join(root, p))]),
+        inside = [str(x["path"]) for x in ev.get(n, []) if not x.get("missing")]
+        cycle[n] = {"drift": _diagram_drift(root, sha, inside),
                     "prs": touched, "stale": [p for p in problems if p.startswith("node `%s`" % n)]}
     data = {
         "name": os.path.splitext(os.path.basename(path))[0],
@@ -1175,10 +1182,10 @@ def diagram_render(path: str, root: str, slug: Optional[str] = None,
     here = os.path.dirname(os.path.abspath(__file__))
     with open(os.path.join(here, VIEWER), encoding="utf-8") as fh:
         page = fh.read()
-    payload = json.dumps(data).replace("</", "<\\/")
-    for key, value in (("__TITLE__", html_escape(title)), ("__NOTES__", _md_to_html(notes)), ("__DATA__", payload)):
-        page = page.replace(key, value)
-    return page
+    # Inside <script>, so nothing in the data may read as markup; one pass, so no value is filled in twice.
+    payload = json.dumps(data).replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    values = {"TITLE": html_escape(title), "NOTES": _md_to_html(notes), "DATA": payload}
+    return re.sub(r"__(TITLE|NOTES|DATA)__", lambda m: values[m.group(1)], page)
 
 
 def cmd_diagram_render(args) -> int:

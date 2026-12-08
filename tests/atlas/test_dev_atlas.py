@@ -126,6 +126,27 @@ class Graph(unittest.TestCase):
         ui = g["nodes"][0]
         self.assertEqual((ui["title"], ui["sub"], ui["kind"], ui["group"]), ("Screen", "what you see", "plain", "app"))
 
+    def test_every_mermaid_link_form_is_read(self):
+        g = diagram_graph("""flowchart LR
+  a[Alpha]:::hot --> b:::cold;
+  b ---> c
+  c --o d
+  d <--> e
+  e ==> f
+  f -.-> g
+  g -. maybe .-> h
+  h((H)) --> i>Flag] --> j{{Hex}}
+""")
+        self.assertEqual([(e["from"], e["to"]) for e in g["edges"]],
+                         [("a", "b"), ("b", "c"), ("c", "d"), ("d", "e"), ("e", "f"), ("f", "g"), ("g", "h"),
+                          ("h", "i"), ("i", "j")])
+        self.assertEqual(g["edges"][6]["label"], "maybe")
+        self.assertEqual({n["id"]: n["title"] for n in g["nodes"]}["i"], "Flag")
+
+    def test_the_checker_counts_a_flag_box_and_not_the_words_inside_it(self):
+        nodes, _, _ = diagram_parse("```mermaid\nflowchart LR\n  a --> i>Flag (x)]\n```\n")
+        self.assertEqual(nodes, ["i"])
+
     def test_a_box_used_bare_before_it_is_declared_takes_its_declaration(self):
         g = diagram_graph("flowchart LR\n  a --> b\n  b(Worker)\n")
         self.assertEqual({n["id"]: (n["title"], n["kind"]) for n in g["nodes"]}, {"a": ("a", "plain"), "b": ("Worker", "run")})
@@ -189,6 +210,27 @@ class Render(Check):
         c = self.data(self.page(DIAGRAM.replace("kind: dataflow", "kind: dataflow\ndrawn-at: " + sha)))["cycle"]
         self.assertEqual([x.split(" ", 1)[1] for x in c["api"]["drift"]], ["api moved"])
         self.assertEqual(c["ui"]["drift"], [])
+
+    def test_text_in_the_notes_cannot_pull_the_data_into_the_page(self):
+        page = self.page(DIAGRAM.replace("ui[Screen]", 'ui["<img src=x onerror=alert(1)>"]').replace("## Evidence", "See __DATA__ here.\n\n## Evidence"))
+        self.assertNotIn("<img src=x", page)
+        self.assertIn("See __DATA__ here.", page)
+        self.assertEqual(self.data(page)["nodes"][0]["title"], "<img src=x onerror=alert(1)>")
+
+    def test_a_source_outside_the_repo_is_never_read(self):
+        secret = os.path.join(os.path.dirname(self.root), "outside-%s.txt" % os.path.basename(self.root))
+        with open(secret, "w") as fh:
+            fh.write("secret-token\n")
+        self.addCleanup(os.remove, secret)
+        page = self.page(DIAGRAM.replace("`src/ui.txt`", "`../%s`, `/etc/hostname`" % os.path.basename(secret)))
+        self.assertNotIn("secret-token", page)
+        self.assertTrue(all(x.get("missing") for x in self.data(page)["evidence"]["ui"]))
+
+    def test_a_drawn_at_that_is_not_a_sha_never_reaches_git(self):
+        subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
+        out = os.path.join(self.root, "PWNED")
+        self.page(DIAGRAM.replace("kind: dataflow", "kind: dataflow\ndrawn-at: --output=" + out))
+        self.assertFalse(any(f.startswith("PWNED") for f in os.listdir(self.root)))
 
     def test_the_page_is_self_contained_and_escapes_its_text(self):
         page = self.page(DIAGRAM.replace("# Build", "# Build <script>x</script>"))
