@@ -9,7 +9,8 @@ description: >
   Declines to draw a target too small to need a diagram.
   Trigger on: "draw the architecture", "map this system", "diagram the pipeline", "show me how
   this fits together", "data flow diagram", "map the screens", "ui map", "architecture diagram",
-  "visualize the codebase", "make a diagram for the deck".
+  "visualize the codebase", "make a diagram for the deck", "check the diagrams", "update the diagram".
+argument-hint: "[dataflow|ui|architecture|check|update] <target>"
 allowed-tools: [git, rg, python3]
 ---
 
@@ -29,16 +30,38 @@ thing someone needs when onboarding, reviewing a design, or presenting the work.
    `~/.claude/.dev-root/shared/pipeline/18-output-and-universal-rules.md` (**Universal Rules**)
    only. A tool runs no phase; Simplicity First is what lets Phase 2 refuse a diagram.
 
-**Name the repo and cut a branch before writing.** A repo needs a commit (`git rev-parse HEAD`
+**Name the repo and cut a branch before writing.** The menu and `check` write nothing, so they need no branch. A repo needs a commit (`git rev-parse HEAD`
 succeeds) so the file can say which commit it was drawn at. No `origin` is fine: name the diagram
 after the checkout's folder and say so.
 
-## Phase 1 — Arguments and where the file goes
+## Phase 1 — Arguments, or the menu
+
+**No argument → show the menu and stop for an answer.** Build it from the repo, do not read code yet:
+
+```bash
+ls docs/diagrams/*.md 2>/dev/null                              # what exists
+python3 ~/.claude/.dev-root/scripts/dev.py diagram check       # what is stale
+sed -n 's/^- \([^—]*\).*/\1/p' docs/flows.md 2>/dev/null       # the flows, by name
+```
+
+> **What should I draw?**
+> 1. **A flow's data path** — <the flows from `docs/flows.md`, numbered 1a, 1b…; or "name one" when there is no list>
+> 2. **Screen map** — every screen and how a user moves between them *(only when the repo has views, pages or routes)*
+> 3. **Architecture overview** — the parts of the system and how they connect
+> 4. **Check the diagrams** — <N> in `docs/diagrams/`, <M> stale *(only when there are any)*
+> 5. **Update a stale diagram** — <each STALE file> *(only when one is stale)*
+
+Leave out a line that does not apply rather than offering it disabled. Take a number, a flow's
+letter, or words, and go on as if that had been the argument.
+
+**An argument skips the menu:**
 
 | Token | Meaning | Default |
 |---|---|---|
-| A target (`the build pipeline`, `web/app/lib`, a description) | what to draw | required |
+| A target (`the build pipeline`, `web/app/lib`, a flow name, a description) | what to draw | asked by the menu |
 | `dataflow` · `ui` · `architecture` | force the type | `dataflow`; `ui` only when the repo has screens; `architecture` only when asked by name |
+| `check` | run `dev diagram check` over `docs/diagrams/`, report, and stop. Read-only | — |
+| `update <name>` | redraw one existing diagram: keep its type and title, re-read its cited files, fix its nodes and Evidence, then Phase 5 | the stale ones, if only one |
 | `--out <path>` | where the file lands | `docs/diagrams/<name>.md` in the invoked repo |
 | `--scratch` | keep it out of the tree, a throwaway look | off |
 

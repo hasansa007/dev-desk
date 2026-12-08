@@ -51,6 +51,7 @@ the line it replaces is edited in the same commit.
 
 - `/dev:diagram` draws Mermaid in Markdown, `docs/diagrams/<name>.md`, with an Evidence row citing a file for every box; no third-party renderer. — [0065](adr/0065-diagrams-are-mermaid-in-markdown-and-archify-is-removed.md)
 - It draws `dataflow`, and a `ui` screen map when the repo has screens; `architecture` only when asked. — [0064](adr/0064-dev-desk-is-a-plugin-and-the-mac-app-is-removed.md), [0047](adr/0047-diagrams-are-architecture-data-flow-and-one-sequence-per-flow.md)
+- Bare `/dev:diagram` offers a menu built from the repo (its flows, screens, existing and stale diagrams); an argument skips it.
 - `dev:docs` fails a branch whose diagram cites a file or line range that no longer exists (`dev diagram check`). — [0065](adr/0065-diagrams-are-mermaid-in-markdown-and-archify-is-removed.md)
 
 ## Superseded by 0064 — the Mac app
