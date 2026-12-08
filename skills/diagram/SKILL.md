@@ -1,0 +1,170 @@
+---
+name: diagram
+description: >
+  Draws a diagram of a system as a Mermaid block in Markdown, where every box cites the real file
+  it stands for, and checks those citations with `dev diagram check`. Types: dataflow (the default),
+  ui (a map of the app's screens, when it has a visual side) and architecture (only when asked).
+  Lands one file, `docs/diagrams/<name>.md`, which GitHub, Obsidian and most editors render as is.
+  No third-party renderer, nothing to install.
+  Declines to draw a target too small to need a diagram.
+  Trigger on: "draw the architecture", "map this system", "diagram the pipeline", "show me how
+  this fits together", "data flow diagram", "map the screens", "ui map", "architecture diagram",
+  "visualize the codebase", "make a diagram for the deck".
+allowed-tools: [git, rg, python3]
+---
+
+# diagram — draw the system, and cite every box
+
+A **tool**, not a phase. It maps to no phase number, takes a target (a repo, a subsystem, a diff,
+or a plain description), and returns one Markdown file. It never edits code and never files an issue.
+
+This is the only door that draws the **shape** of a system: the thing prose serves worst, and the
+thing someone needs when onboarding, reviewing a design, or presenting the work.
+
+## Phase 0 — Load the contract
+
+1. Read `~/.claude/.dev-root/shared/entry.md` and apply it: **the absolute path, because this skill
+   runs inside somebody else's repo.** It resolves the repo and defines the write boundary.
+2. Read `~/.claude/.dev-root/shared/pipeline/00-principles.md` (**Guiding Principles**) and
+   `~/.claude/.dev-root/shared/pipeline/18-output-and-universal-rules.md` (**Universal Rules**)
+   only. A tool runs no phase; Simplicity First is what lets Phase 2 refuse a diagram.
+
+**Name the repo and cut a branch before writing.** A repo needs a commit (`git rev-parse HEAD`
+succeeds) so the file can say which commit it was drawn at. No `origin` is fine: name the diagram
+after the checkout's folder and say so.
+
+## Phase 1 — Arguments and where the file goes
+
+| Token | Meaning | Default |
+|---|---|---|
+| A target (`the build pipeline`, `web/app/lib`, a description) | what to draw | required |
+| `dataflow` · `ui` · `architecture` | force the type | `dataflow`; `ui` only when the repo has screens; `architecture` only when asked by name |
+| `--out <path>` | where the file lands | `docs/diagrams/<name>.md` in the invoked repo |
+| `--scratch` | keep it out of the tree, a throwaway look | off |
+
+**Write into `$SCRATCH` instead, never a guessed path in the tree, when:**
+
+- `docs/` is git-ignored (`git check-ignore -q docs/`). A file under an ignored folder looks
+  committed and is not. A `docs/` that does not exist yet is **not** ignored: create it.
+- `--scratch` was passed.
+- The target is **another** repo. `docs/diagrams/` is for the invoked repo's own system.
+
+**Name the flows.** Read `docs/flows.md` first when the repo has one: one bullet per flow,
+`- <Name> — also: <other names>`. Use its names for a dataflow's flows and a ui map's screens. A
+flow you name that is not on it: add a bullet. A word you would have used instead: add it to that
+flow's `also:`. The list keeps one flow from showing up under three names.
+
+## Phase 2 — Refuse the diagrams that are not worth drawing
+
+Before reading any code, ask what the picture would show that a sentence does not. **Decline and
+say why** when:
+
+- The target is one function, one file, or a linear call chain with no branch.
+- The answer is a list, not a shape: "which routes exist" is `rg`, not a diagram.
+- Nothing about the target is contested, surprising, or hard to hold in the head.
+
+A declined diagram costs a sentence; a drawn one costs the reader's trust when it restates the obvious.
+
+## Phase 3 — Pick the type, then read the code
+
+| Type | Answers | Mermaid |
+|---|---|---|
+| dataflow | sources, transforms, stores, boundaries: **the default** | `flowchart LR` |
+| ui | the app's screens and how a user moves between them, only when the repo has views, pages or routes | `flowchart LR`, one node per screen, one edge per navigation |
+| architecture | what exists, who owns it, how it connects: **only when asked by name** | `flowchart TB` with a `subgraph` per layer |
+
+Sequence, workflow and lifecycle diagrams are not drawn. Asked for one, draw the dataflow of the
+flow it names and say that is what you did.
+
+Record the commit once, before opening anything, and keep the tree clean while you read:
+
+```bash
+SHA=$(git rev-parse HEAD); git status --porcelain   # must be empty
+```
+
+Then read the real code. **Every node comes from a file you opened.** A node you cannot point at
+does not go in.
+
+## Phase 4 — Write the file
+
+One file, this shape:
+
+````markdown
+---
+type: diagram
+kind: dataflow
+drawn-at: <full SHA>
+---
+
+# <What this shows, in the user's words>
+
+```mermaid
+flowchart LR
+  upload[Upload a video] --> queue[(Job queue)]
+  queue --> worker(Transcode worker)
+  worker --> store[(Storage)]
+```
+
+## Evidence
+
+| Node | Source |
+|---|---|
+| upload | `web/app/upload/page.tsx` |
+| queue | `server/jobs/queue.ts:12-40` |
+| worker | `server/jobs/transcode.ts` |
+| store | `server/storage/index.ts:1-30` |
+````
+
+Rules for the block, because the checker reads it:
+
+- **Give every node an id and a label once**: `id[Label]`, `id(Label)`, `id[(Label)]`, `id{Label}`.
+  Ids are letters, digits, `_` and `-`. Edges may then use the bare id.
+- **Every node has one Evidence row**, and every Evidence row is a node. A source is a repo-relative
+  path, a folder, or `path:start-end`; several are comma-separated. Cite the lines you read, not the
+  whole file, when the node is one part of a big file.
+- Keep it to about 12 nodes. More than that, split it into two diagrams or draw at a coarser grain;
+  a fact that does not need its own box goes in a sentence under the diagram.
+- A description-only diagram (no repository was given) carries `evidence: none` in its front matter
+  and no Evidence table, and says so in its first line. "No repository" never applies to code you
+  can read.
+
+## Phase 5 — Check, then hand back
+
+```bash
+python3 ~/.claude/.dev-root/scripts/dev.py diagram check docs/diagrams/<name>.md
+```
+
+`ok` means every cited file and line range exists in the tree now. `STALE` lists each broken
+citation: fix the row, or the node, and run it again. **Never hand back a diagram that does not
+pass.** Then re-assert that HEAD did not move while you read:
+
+```bash
+[ "$(git rev-parse HEAD)" = "$SHA" ] || echo "HEAD moved: re-read the cited files"
+```
+
+Close by naming the decision (`entry.md` → *Never end silently*):
+
+> "Drew `docs/diagrams/<name>.md` on `<branch>` at `<sha>`: N nodes, all cited, `dev diagram check`
+> passes. It is in the tree, uncommitted. Landing it makes it `dev:docs`'s to keep current. Commit it,
+> or drop it?"
+
+## Rules
+
+- Never write a diagram of another repo into this one.
+- Never draw from memory of a codebase; re-read at the commit you record.
+- Never claim runtime behaviour. An edge says what the code is wired to do, not what production did.
+- Never commit a diagram as part of unrelated work: landing one is its own decision.
+
+## Known limits
+
+| | |
+|---|---|
+| The check proves the citations, not the shape | It catches a moved or deleted file and a line range past the end. It cannot tell that an edge is wrong while every file still exists, or that a cited range shifted inside a file. That still needs a reader |
+| Mermaid syntax is not validated here | GitHub shows a render error in place of a broken block. Preview the file once before handing it back when you can |
+| Exported images carry no evidence | The Markdown file is the artifact; a screenshot of it is not |
+
+## History
+
+Replaced `dev:arch` on 2026-12-08 ([ADR 0065](../../docs/adr/0065-diagrams-are-mermaid-in-markdown-and-archify-is-removed.md)).
+`dev:arch` rendered through Archify, an external package fetched at run time; its diagrams were
+750 KB HTML files whose commit pins broke after squash merges.

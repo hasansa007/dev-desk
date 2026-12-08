@@ -15,25 +15,16 @@
 # this line stay clean too.
 .dev/
 
-# Dev Desk's record of what was running in this repo, kept so a killed app can be recovered from (ADR 0031).
+# Dev Desk's per-repo records (`dev board` reads plan.json and work.json from here).
 # run.json is the exception: it is the project's own Run configuration, committed so every clone and worktree runs the same way.
 .devdesk/*
 !.devdesk/run.json
-
-# SwiftPM and xcodebuild output under the Mac app. Build artifacts, never source.
-apps/desk/build/
-apps/desk/DeskCore/build/
 
 # The hook bypass is a local, per-session escape hatch — never a repo state.
 .claude/hooks-off
 
 # Stray visual-check run artifacts (a failed Chrome inspection log, written at the repo root).
 *.visual-check.json
-
-# Generated icon previews. `apps/desk/icon/make-appicon.py` writes these beside the source art on
-# its way to Assets.xcassets, which is the copy that ships and the copy check-appicon.py reads.
-apps/desk/icon/AppIcon-1024.png
-apps/desk/icon/AppIcon-dark-1024.png
 
 # Icon export scratch. Nothing in the repo reads this path.
 /output/
@@ -48,3 +39,6 @@ dev-task-start.workflow.json
 
 # Obsidian vault state — per machine; docs.base is the shared part
 .obsidian/
+
+# Python bytecode.
+__pycache__/

@@ -7,7 +7,7 @@ reviewed: 2026-09-21
 
 Shared behaviour belongs in `shared/`; command entry points reference it. The sections below preserve the design rationale, policy, and incident history behind the workflow.
 
-Paths and shell examples are relative to the repository root. Reader documentation lives in `docs/guide/`, beside the ADRs (`docs/adr/`), diagrams (`docs/arch/`) and validation reports (`docs/validation/`).
+Paths and shell examples are relative to the repository root. Reader documentation lives in `docs/guide/`, beside the ADRs (`docs/adr/`), diagrams (`docs/diagrams/`) and validation reports (`docs/validation/`).
 
 [User guide](GUIDE.md) · [Commands](COMMANDS.md) · [Workflow](WORKFLOW.md)
 

@@ -1,6 +1,6 @@
 ---
 type: index
-reviewed: 2026-12-07
+reviewed: 2026-12-08
 ---
 
 # Decisions in force
@@ -49,12 +49,16 @@ the line it replaces is edited in the same commit.
 
 ## Diagrams
 
-- `/dev:arch` draws `dataflow`, and a `ui` screen map when the repo has screens; `architecture` only when asked. — [0064](adr/0064-dev-desk-is-a-plugin-and-the-mac-app-is-removed.md), [0047](adr/0047-diagrams-are-architecture-data-flow-and-one-sequence-per-flow.md)
-- Every diagram lands in `docs/arch/` with its IR; an unevidenced one is labelled, not hidden. — [0002](adr/0002-diagrams-land-in-the-repo.md), [0033](adr/0033-every-diagram-type-lands-in-docs-arch.md)
-- An evidenced diagram is re-pinned only after its cited paths are compared and HEAD is re-asserted. — [0003](adr/0003-the-staleness-probe-bumps-the-revision.md), [0004](adr/0004-compare-cited-paths-not-the-whole-tree.md), [0005](adr/0005-re-assert-head-before-validating.md)
+- `/dev:diagram` draws Mermaid in Markdown, `docs/diagrams/<name>.md`, with an Evidence row citing a file for every box; no third-party renderer. — [0065](adr/0065-diagrams-are-mermaid-in-markdown-and-archify-is-removed.md)
+- It draws `dataflow`, and a `ui` screen map when the repo has screens; `architecture` only when asked. — [0064](adr/0064-dev-desk-is-a-plugin-and-the-mac-app-is-removed.md), [0047](adr/0047-diagrams-are-architecture-data-flow-and-one-sequence-per-flow.md)
+- `dev:docs` fails a branch whose diagram cites a file or line range that no longer exists (`dev diagram check`). — [0065](adr/0065-diagrams-are-mermaid-in-markdown-and-archify-is-removed.md)
 
 ## Superseded by 0064 — the Mac app
 
 Kept for history only: 0012, 0013, 0014 (the app half; `/dev:ui` stays retired), 0016, 0018, 0021,
 0022, 0023, 0024, 0025, 0026, 0028, 0029, 0030, 0031, 0032, 0034, 0035, 0036, 0038, 0039, 0041, 0044,
 0048, 0050, 0051, 0052, 0056, 0058, 0059, 0060, 0062, 0063.
+
+## Superseded by 0065 — Archify
+
+Kept for history only: 0002, 0003, 0004, 0005, 0033. ADR 0047's choice of diagram types still holds.

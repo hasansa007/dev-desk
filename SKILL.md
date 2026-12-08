@@ -37,7 +37,7 @@ they *read* is the root above. A plugin install creates no per-CLI link at all, 
 the root cannot be one (2026-09-20: 68 reads broke silently the first time one was installed).
 
 **The paths stay absolute on purpose.** These doors run inside somebody else's repo, where a bare
-`shared/entry.md` resolves to a file that does not exist — `dev:findings` Phase 2 and `dev:arch`
+`shared/entry.md` resolves to a file that does not exist — `dev:findings` Phase 2 and the old `dev:arch`
 Phase 0 both carry that scar. Absolute is the fix; a home-directory prefix was the accident.
 
 A clone that has never been installed has no such root. Run `install.sh` first.
@@ -62,7 +62,7 @@ so it is defined once there and never duplicated here.
 |---|---|
 | **Nothing at all** | **Entry 0 — Orient**: detect where this repo actually is, then offer the two or three doors that fit it |
 | `#N`, `github.com/.../issues/N`, GitHub issue URL | **GitHub** flow |
-| A bare family name — `run`, `prod`, `pre-prod`, `rollback`, `verify`, `docs`, `comment-budget`, `trim`, `board`, `issues`, `create`, `findings`, `roadmap`, `code-review`, `arch`, `ui` | **Confirm the handoff** — see the guard below |
+| A bare family name — `run`, `prod`, `pre-prod`, `rollback`, `verify`, `docs`, `comment-budget`, `trim`, `board`, `issues`, `create`, `findings`, `roadmap`, `code-review`, `diagram`, `arch`, `ui` | **Confirm the handoff** — see the guard below |
 | Any other free text | **Generic** flow |
 
 ### The empty-input row is a guard, not a convenience
@@ -138,7 +138,7 @@ a **feature name**: `/dev run` would branch `feature/run` and start building a f
 
 Before routing to Generic, STOP if the argument is:
 
-- **a family name** — `run`, `prod`, `pre-prod`, `rollback`, `verify`, `docs`, `comment-budget`, `board`, `create`, `findings`, `roadmap`, `code-review`, `arch`, with or without the
+- **a family name** — `run`, `prod`, `pre-prod`, `rollback`, `verify`, `docs`, `comment-budget`, `board`, `create`, `findings`, `roadmap`, `code-review`, `diagram`, `arch`, with or without the
   `dev-` prefix. Name the sibling it maps to and confirm:
   *"`/dev run` isn't a subcommand — did you mean `/dev:launch`?"*
 - **a RENAMED family name.** `trim` is still the advertised trigger (*"trim the comments"*) after the
@@ -214,7 +214,7 @@ directly when the work already exists and only that phase is needed:
 | `dev:launch-kill` | — | a project to stop | "kill the dev server", "free the port" — `launch` inverted |
 | `dev:shots` | — | a running app | "screenshot the app", "app store screenshots" — capture, iOS/Android/web |
 | `dev:comment-budget` | — | a repo or a path | "trim the comments" — existing code to the doc budget; reports unless `--apply` |
-| `dev:arch` | — | a system to draw | "draw the architecture", "map this system" — verifiable diagram; renders via Archify |
+| `dev:diagram` | — | a system to draw | "draw the architecture", "map this system" — Mermaid diagram in Markdown, every box cites its file |
 | `dev:findings` | — | an existing app | "what's wrong with this app" — the hunter: bugs, outdated APIs, weak tests, architectural drift; files the confirmed |
 | `dev:roadmap` | — | the repo's own evidence | "what should we build next" — themes → milestones + epic parents; **makes the QUEUE exist** |
 | `dev:board` | — | the repo's tracker | "what should I work on?" — the board, plus bounded card writes; bare `/dev` offers it when the tracker has work |

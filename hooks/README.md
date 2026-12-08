@@ -41,7 +41,7 @@ event with `${CLAUDE_PLUGIN_ROOT}`, so they travel with the repo and need no set
 symlink into `~/.claude/hooks/`:
 
 ```text
-/plugin marketplace add ~/Developer/skills/dev-desk
+/plugin marketplace add hasansa007/dev-desk
 /plugin install dev@dev-desk
 ```
 

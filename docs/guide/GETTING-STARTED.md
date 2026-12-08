@@ -1,6 +1,6 @@
 ---
 type: guide
-reviewed: 2026-09-20
+reviewed: 2026-12-08
 ---
 
 # Getting started
@@ -15,9 +15,17 @@ First install, first run, and the four situations you can be in.
 
 **Claude Code — as a plugin.** It carries the hooks as well as the doors:
 
-```text
-/plugin marketplace add hasansa007/dev-desk
-/plugin install dev@dev-desk
+```bash
+claude plugin marketplace add hasansa007/dev-desk
+claude plugin install dev@dev-desk
+```
+
+Inside a session, the same is `/plugin marketplace add hasansa007/dev-desk` and
+`/plugin install dev@dev-desk`. To update later:
+
+```bash
+claude plugin marketplace update dev-desk
+claude plugin update dev@dev-desk
 ```
 
 The root door is `/dev:dev` on this path, not `/dev`: a plugin namespaces every skill under its own
@@ -40,7 +48,7 @@ under the plugin, by its SessionStart hook ([ADR 0054](../adr/0054-the-install-r
 That is what lets the family run on any machine regardless of where it was cloned. A clone that has
 never been installed has no root to resolve against.
 
-Reload with `/reload-skills` in Claude Code, or restart your CLI.
+Restart Claude Code (or your CLI) to load the doors.
 
 ### Check the environment before your first run
 
@@ -55,7 +63,7 @@ base branch     ok    main
 .dev/ ignored   WARN  NOT ignored — add '.dev/' to .gitignore
 gh auth         ok    authenticated
 python          ok    3.11.9
-skill root      ok    /Users/you/.claude/skills/dev
+skill root      ok    claude at /Users/you/.claude/.dev-root
 ```
 
 | Row | If it warns |
