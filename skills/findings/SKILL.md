@@ -602,8 +602,8 @@ Ask before filing anything (under `alert`). Then, for the confirmed set:
   **`dev:docs` owns ADRs** — their numbering and location are its rules, not this skill's. Hand it over rather than inventing a path.
 - **The coordination lines go in `## Scope`** — `dev:create bug`'s existing field for *where it
   bites*: `touches`, `needs`, `shares` and `group`, verbatim from the report. Do not invent a
-  template field: per `docs/guide/CONTRIBUTING.md`, a per-type field belongs to the `dev:create-*`
-  member, not to a caller asserting one from outside.
+  template field: per `docs/guide/CONTRIBUTING.md`, a per-type field belongs to `dev:create`
+  itself, not to a caller asserting one from outside.
 - **A shared file is not a block; shared code is an order.** `shares … different code` runs in
   parallel. `shares … same code, after <id>` and `needs` wait, and the one that waits branches from
   the work it waited for (`shared/pipeline/04-phase-03-branch-naming.md` → *Shared code*). Calling

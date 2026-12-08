@@ -110,17 +110,12 @@ one flow from showing up under three names.
 Archify is a **hard dependency** and this skill does not pretend otherwise. Resolve it in this
 order and stop at the first hit:
 
-1. `~/.claude/skills/archify/` — a skills-dir install, the shape README's Installing section uses
-2. `~/Developer/skills/archify/` — a checkout under the developer's own tree
-3. An `archify` directory already extracted under `$SCRATCH`
-4. Fetch and extract, then **say the version you got**
+1. `~/.claude/skills/archify/` — Archify installed as a skill
+2. An `archify` directory already extracted under `$SCRATCH`
+3. Fetch and extract, then **say the version you got**
 
-**Try both; neither is guaranteed, and they are not the same shape.** On the authoring machine
-(2026-09-07) `~/.claude/skills/` holds only *symlinks* — `dev` and `study` — pointing at
-`~/Developer/skills/`, and archify is a plain 7.3 MB checkout at rung 2 with no symlink at rung 1.
-A machine that installed archify the way README installs this family would be the reverse. Naming
-only one rung sends the other machine to the network fallback, re-downloading an unpinned
-`main.zip` every session.
+No checkout path outside these is assumed: a personal tree such as an old skills folder is not
+part of the install and is not searched.
 
 ```bash
 export ARCHIFY_UPDATE_CHECK_DISABLED=1              # every invocation, see below

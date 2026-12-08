@@ -252,9 +252,9 @@ would normally skip — Right-Size — is the one it most needs; `arch` **refuse
 Simplicity First is the rule it refuses them with. Read what you consume; name it in the row, and let the
 row disagree with the default when the door earns it.
 
-**The `dev:create-*` doors take no tier**, which is the one exception to the always-load list above.
+**`dev:create` takes no tier**, which is the one exception to the always-load list above.
 A tier answers *how much process does building this deserve* — filing builds nothing, and Phase 0 is
-one turn by construction. Their header line ends at the repo.
+one turn by construction. Its header line ends at the repo.
 
 `dev:launch` is a family member of a different **kind**: the others are *phases*, it is a *tool*. It
 maps to no phase number and loads none of this preamble — it builds and launches the app. Phases 4

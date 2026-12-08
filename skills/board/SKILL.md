@@ -20,7 +20,7 @@ allowed-tools: [gh, git]
 
 A **tool**, not a phase. It answers *"what should I work on?"* and hands off. **It never cuts a
 branch and never starts work** — that is `/dev #N`. It never *files* an issue either — that is
-`/dev:create-*`.
+`/dev:create`.
 
 What it may do that its predecessor could not: **move, cancel and delete cards**, under Phase 7's
 guards.
