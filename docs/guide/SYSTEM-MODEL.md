@@ -7,7 +7,7 @@ reviewed: 2026-09-25
 
 What dev-desk is made of, which part holds what, and which part wins when two disagree.
 
-[Guide](GUIDE.md) · [Workflow](WORKFLOW.md) · [Commands](COMMANDS.md) · [Diagram](../arch/dev-system.html)
+[Guide](GUIDE.md) · [Workflow](WORKFLOW.md) · [Commands](COMMANDS.md)
 
 The family is a set of doors — `/dev` and 15 siblings, shipped as the Claude Code plugin `dev` — that run one shared pipeline, [`shared/pipeline.md`](../../shared/pipeline.md), against a repository's git history and its GitHub tracker. The doors write what they learn into files the next run reads back: `PROJECT_MAP.md`, ADRs, dated reports and per-branch checkpoints. Two optional helpers sit beside them: the `dev` CLI, which records checkpoints and computes the board, and four Claude Code hooks, which check tool calls at the points the pipeline names.
 
@@ -31,7 +31,7 @@ A doc's type comes from its `type:` front matter, else from its folder, so a fro
 | `specs/`, `docs/superpowers/` | Phase 7; the superpowers brainstorming and planning skills | `spec` | no — frozen |
 | `docs/findings/` | `dev:findings` | `findings` | no — frozen |
 | `docs/adr/` | Phase 12, `dev:docs` | `adr` | no — superseded, never edited |
-| `docs/arch/` | `dev:arch` | — (HTML/JSON; the Base shows Markdown only) | re-pinned by Phase 12 |
+| `docs/diagrams/` | `dev:diagram` | `type: diagram` | checked by Phase 12 (`dev diagram check`) |
 | `PROJECT_MAP.md` | Phase 10 | `map` | yes |
 | a report, a mockup, a decision log or a snapshot, by `type:` | the repo | `report`, `design`, `history`, `artifact` | no — frozen |
 | anything else in `docs/` without `type:` | the repo | `untagged` | yes |

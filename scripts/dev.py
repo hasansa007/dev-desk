@@ -898,6 +898,105 @@ def cmd_doctor(args) -> int:
     return 1 if failed else 0
 
 
+# ---------------------------------------------------------------- diagram check
+
+DIAGRAM_DIR = os.path.join("docs", "diagrams")
+_DIAGRAM_SKIP = ("subgraph", "end", "classDef", "class ", "style ", "linkStyle", "click ", "direction", "%%")
+_DIAGRAM_NODE = re.compile(r"(?<![\w-])([A-Za-z_]\w*(?:-\w+)*)\s*[\[\(\{]")
+_DIAGRAM_LABEL = re.compile(r'\|[^|]*\||"[^"]*"|\[[^\]]*\]|\([^)]*\)|\{[^}]*\}')
+_DIAGRAM_SRC = re.compile(r"^(?P<path>[^:]+?)(?::(?P<a>\d+)(?:-(?P<b>\d+))?)?$")
+
+
+def diagram_parse(text: str) -> Tuple[List[str], Dict[str, List[str]], bool]:
+    """A diagram file's declared node ids, its Evidence rows, and whether it says `evidence: none`."""
+    nodes: List[str] = []
+    in_block = False
+    for line in text.splitlines():
+        if line.strip().startswith("```"):
+            in_block = (not in_block) and line.strip()[3:].strip() == "mermaid"
+            continue
+        if not in_block or line.strip().startswith(_DIAGRAM_SKIP):
+            continue
+        # Blank the labels first, so a word inside one is never read as a node.
+        for n in _DIAGRAM_NODE.findall(_DIAGRAM_LABEL.sub(lambda m: m.group(0)[0] + m.group(0)[-1], line)):
+            if n not in ("graph", "flowchart") and n not in nodes:
+                nodes.append(n)
+    evidence: Dict[str, List[str]] = {}
+    section = None
+    for line in text.splitlines():
+        if line.startswith("## "):
+            section = line[3:].strip().lower()
+            continue
+        if section != "evidence" or not line.strip().startswith("|"):
+            continue
+        cells = [c.strip().strip("`").strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) < 2 or not cells[0] or set(cells[0]) <= set("-: ") or cells[0].lower() == "node":
+            continue
+        evidence[cells[0]] = [x.strip().strip("`").strip() for x in cells[1].split(",") if x.strip()]
+    no_evidence = re.search(r"^evidence:\s*none\s*$", text, re.M) is not None
+    return nodes, evidence, no_evidence
+
+
+def diagram_problems(path: str, root: str) -> List[str]:
+    """What is wrong with one diagram file, checked against the files in `root` as they are now."""
+    with open(path, encoding="utf-8") as fh:
+        nodes, evidence, no_evidence = diagram_parse(fh.read())
+    if not nodes:
+        return ["no ```mermaid block with declared nodes (write each as `id[Label]`)"]
+    if no_evidence:
+        return []
+    out = []
+    for n in nodes:
+        if n not in evidence:
+            out.append("node `%s` has no Evidence row" % n)
+    for n, sources in evidence.items():
+        if n not in nodes:
+            out.append("Evidence row `%s` is not a node in the diagram" % n)
+        if not sources:
+            out.append("node `%s` cites nothing" % n)
+        for src in sources:
+            m = _DIAGRAM_SRC.match(src)
+            rel = m.group("path") if m else src
+            full = os.path.join(root, rel)
+            if not os.path.exists(full):
+                out.append("node `%s`: %s does not exist" % (n, rel))
+                continue
+            if m and m.group("a"):
+                a = int(m.group("a"))
+                b = int(m.group("b") or a)
+                if os.path.isdir(full):
+                    out.append("node `%s`: %s is a folder, a line range needs a file" % (n, rel))
+                    continue
+                with open(full, encoding="utf-8", errors="replace") as fh:
+                    total = sum(1 for _ in fh)
+                if a < 1 or b < a or b > total:
+                    out.append("node `%s`: %s has %d lines, cited %d-%d" % (n, rel, total, a, b))
+    return out
+
+
+def cmd_diagram(args) -> int:
+    root = repo_root() or os.getcwd()
+    folder = os.path.join(root, DIAGRAM_DIR)
+    files = args.files
+    if not files and os.path.isdir(folder):
+        files = sorted(os.path.join(folder, f) for f in os.listdir(folder) if f.endswith(".md"))
+    if not files:
+        print("no diagrams in %s" % DIAGRAM_DIR)
+        return 0
+    failed = 0
+    for f in files:
+        problems = diagram_problems(f, root)
+        name = os.path.relpath(f, root)
+        if problems:
+            failed += 1
+            print("STALE %s" % name)
+            for p in problems:
+                print("      %s" % p)
+        else:
+            print("ok    %s" % name)
+    return 1 if failed else 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="dev", description="dev family deterministic helpers")
     sub = p.add_subparsers(dest="group", required=True)
@@ -941,6 +1040,12 @@ def build_parser() -> argparse.ArgumentParser:
     pj.add_argument("--milestone", help="the active milestone; its members are the queue")
     pj.add_argument("--apply", action="store_true", help="actually write; default is a dry run")
     pj.set_defaults(func=cmd_project)
+
+    ar = sub.add_parser("diagram", help="check that every node of a docs/diagrams diagram cites a file that exists")
+    asub = ar.add_subparsers(dest="action", required=True)
+    ac = asub.add_parser("check", help="check docs/diagrams/*.md, or the files given")
+    ac.add_argument("files", nargs="*")
+    ac.set_defaults(func=cmd_diagram)
 
     dr = sub.add_parser("doctor", help="check the environment this family needs")
     dr.set_defaults(func=cmd_doctor)

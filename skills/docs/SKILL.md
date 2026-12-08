@@ -48,7 +48,7 @@ ADR is part of the diff.
 | a new/changed env var, migration or runbook step | the release/ops doc |
 | a new module, flow or entry point | `PROJECT_MAP.md` (`TECH_STACK` / `SYSTEM_FLOW`) |
 | work deliberately deferred | `ORPHANS & PENDING` — not a memory of it |
-| a moved/renamed/deleted file that any `docs/arch/*.json` cites | the diagram — re-pin it, or delete it |
+| a moved/renamed/deleted file that any `docs/diagrams/*.md` cites | the diagram — update its Evidence, or delete it |
 
 ## Front matter sits on line 1
 
@@ -159,114 +159,54 @@ the received source could have caught it.
 
 ## Committed diagrams — the one doc check that is mechanical
 
-`dev:arch` lands evidenced architecture diagrams in `docs/arch/` as a `.html` beside the
-`.architecture.json` that produced it. Every component in that IR is pinned to a file and line range
-at one commit, so unlike prose, a stale diagram can be **detected by running something**.
-
-**Validating the IR as it is pinned proves nothing.** Its `meta.repository.revision` names a commit
-that still exists, and the cited files still exist *at that commit*, so the check passes forever no
-matter what the branch did. Verified 2026-08-31: renaming a cited file and re-running `validate` on
-the committed IR returned `ok`. The revision must be bumped to the branch's HEAD **first** — only
-then does the same rename return `repository-evidence/file-missing`.
-
-Probe a COPY. Never rewrite the committed IR's revision to make a check pass:
+`dev:diagram` lands diagrams in `docs/diagrams/<name>.md`: a Mermaid block plus an Evidence table that
+cites a file, folder or line range for every node. So unlike prose, a stale diagram can be
+**detected by running something**:
 
 ```bash
-export ARCHIFY_UPDATE_CHECK_DISABLED=1
-HEAD_SHA=$(git rev-parse HEAD)
-for ir in docs/arch/*.architecture.json; do
-  [ -e "$ir" ] || { echo "no diagrams tracked"; break; }   # an unmatched glob stays literal in bash
-  probe=$(mktemp)          # bare mktemp — a ".json" suffix breaks the template on macOS
-  python3 -c "import json,sys;d=json.load(open(sys.argv[1]));\
-d['meta']['repository']['revision']=sys.argv[2];json.dump(d,open(sys.argv[3],'w'))" "$ir" "$HEAD_SHA" "$probe"
-  # Resolve <archify> with dev:arch Phase 2's ladder; a literal placeholder here fails as
-  # "STALE" and inverts the gate. Separate the exit codes: 1 is a real staleness failure.
-  node "$ARCHIFY/bin/archify.mjs" validate architecture "$probe" --repo-root . >/dev/null 2>&1
-  case $? in 0) echo "OK: $ir";; 1) echo "STALE: $ir";; *) echo "ERROR (not staleness): $ir";; esac
-  rm -f "$probe"
+python3 ~/.claude/.dev-root/scripts/dev.py diagram check     # every docs/diagrams/*.md
+```
+
+Run it over every diagram in the repo, not only the ones this branch touched: any diff can move a
+file some other diagram cites. It checks the tree as it is now, uncommitted work included. `STALE`
+names each node whose file is gone or whose range runs past the end. **That fails the gate.** Fix it
+by re-reading the system and re-running `dev:diagram`, or by deleting the diagram.
+
+### What the check cannot see — re-read touched files
+
+A citation that still resolves can still be wrong. Insert 30 lines near the top of a cited file and
+every range below slides down: the file exists, the lines exist, the check passes, and the rows now
+quote different code. So list the cited files this branch changed, against the base `entry.md`
+resolved, and treat any overlap as **re-read required**:
+
+```bash
+: "${PRE_PROD:?set to the pre-prod branch entry.md resolved}"
+BASE=$(git merge-base "origin/$PRE_PROD" HEAD) || { echo "cannot resolve base — gate not run"; exit 1; }
+git diff --name-only "$BASE" | while read -r f; do       # bare $BASE: uncommitted work counts
+  grep -l "\`$f" docs/diagrams/*.md 2>/dev/null | sed "s|$| cites $f: RE-READ|"
 done
 ```
 
-Run it three ways before trusting it — this loop was checked against a clean tree, against a cited
-file renamed, and against the rename reverted, returning **OK / STALE / OK**.
+**A hit is not automatically a failure.** It means a person opens those ranges and confirms they
+still say what the node claims, then updates the row if they moved.
 
-Run it over every `docs/arch/*.architecture.json` in the repo — not only the ones this branch
-touched, because any diff can move a file some other diagram cites.
-
-The glob is `*.architecture.json` deliberately: the other four types (`.dataflow.json`, `.workflow.json`,
-`.sequence.json`, `.lifecycle.json`) carry no repository evidence and have nothing to re-check, so their
-presence in `docs/arch/` is expected and is not a gap in this gate (ADR 0033).
-
-A `repository-evidence/*` failure means the diagram cites code this branch moved, renamed or deleted.
-**That fails the gate.** Fix it by re-reading the system at the new commit and re-running `dev:arch`
-— which legitimately advances the pin — or by deleting the diagram. Never by editing the SHA in place.
-
-**The committed pin records the commit at which someone actually read the code**, which is why the
-gate probes a copy and leaves it alone. Advancing it without re-reading converts the one honest thing
-the artifact carries into a false claim.
-
-### The probe misses a pure line SHIFT — check touched files separately
-
-A pin that still RESOLVES can still be wrong. Insert 30 lines near the top of a cited file and every
-range below it slides down: the file exists, the lines exist, `validate` returns `ok`, and the pins
-now quote different code. Observed 2026-08-31 — a 30-line insert at `shared/pipeline.md:306` moved
-six cited ranges and the probe stayed green.
-
-Compare against the **working tree**, not `$BASE...HEAD`. The three-dot form only sees committed
-work, so running the gate before committing reports "no cited file touched" while the file sits
-modified on disk — verified the same day, on this very check.
-
-So run the cheap set-intersection too, and treat any overlap as **re-read required**.
-`PRE_PROD` is an input — export it from the branch `entry.md` resolved, or the block refuses
-to run rather than measuring against the wrong base:
-
-```bash
-# Resolve the base the way shared/entry.md does — NOT hardcoded origin/main. A repo whose
-# pre-prod branch is master/develop, or with no origin, yields an empty BASE, and `git diff ""`
-# then fails while the redirect has already truncated the file: every diagram reports clean.
-: "${PRE_PROD:?set to the pre-prod branch entry.md resolved — staging / develop / main}"
-BASE=$(git merge-base "origin/$PRE_PROD" HEAD) || { echo "cannot resolve base — gate not run"; exit 1; }
-[ -n "$BASE" ] || { echo "empty base — gate not run"; exit 1; }
-TOUCHED=$(mktemp)                             # never a fixed /tmp path — a stale file from an
-                                              # earlier run reports "no cited file touched" for
-                                              # every diagram, and the gate passes on another
-                                              # branch's diff
-git diff --name-only "$BASE" > "$TOUCHED"     # bare $BASE, NOT $BASE...HEAD —
-                                              # ...HEAD misses uncommitted work
-python3 - "$TOUCHED" <<'EOF'                  # pass the path in; the heredoc is quoted, so
-import json,glob,sys                          # $TOUCHED would not expand inside it
-touched=set(open(sys.argv[1]).read().split())
-for ir in glob.glob('docs/arch/*.architecture.json'):
-    cited={s['path'] for c in json.load(open(ir))['components'] for s in c['sources']}
-    hit=sorted(cited & touched)
-    print(f"{ir}: {'RE-READ ' + ', '.join(hit) if hit else 'no cited file touched'}")
-EOF
-rm -f "$TOUCHED"
-```
-
-**A hit is not automatically a failure** — the branch may have changed a file the diagram cites in a
-region it does not cite. It means *a human opens those ranges and confirms they still say what the
-node claims*, then re-`deliver`s if they moved. Unlike the probe, this cannot be automated away,
-because "does line 556 still start Phase 11" is a question about meaning.
-
-**What this cannot catch, and you must still eyeball:** every pin can resolve while the diagram is
-wrong. A node deleted from the system, an edge that no longer exists, a lane that was merged — all
-leave the cited files exactly where they were. The command proves the diagram still points at real
-code; only a person can say it still draws the real shape. So when a branch changes the ARCHITECTURE
-rather than just moving files, open the HTML and look at it.
+**What no command catches:** every citation can resolve while the diagram is wrong. A node deleted
+from the system, an edge that no longer exists, a lane that was merged all leave the cited files
+where they were. When a branch changes the ARCHITECTURE rather than just moving files, open the
+diagram and look at it.
 
 ## Output
 
 Either the list of ADRs and docs updated in this branch, or the explicit line:
 
 > none needed — checked: no price/limit, no decision-with-alternative, no env/migration,
-> no new module, no deferred work, no doc made stale, no `docs/arch/` diagram invalidated
+> no new module, no deferred work, no doc made stale, no `docs/diagrams/` diagram invalidated
 
 Either way, state the reread: *"reread §X and §Y in full — N claims corrected"*, or *"reread §X in
 full — still accurate"*. An unstated reread did not happen.
 
-If the repo has any `docs/arch/*.architecture.json`, state the diagram result too — *"N/N diagrams
-re-validated at `<sha>`"*, or which one went stale and what was done. Say when there are none.
+If the repo has any `docs/diagrams/*.md`, state the diagram result too — *"N/N diagrams pass
+`dev diagram check` at `<sha>`"*, or which one went stale and what was done. Say when there are none.
 
 A PR without a `## DOCS` section is not ready to merge.
 

@@ -15,15 +15,15 @@ alternative. See [0001](0001-adrs-live-in-docs-adr.md) for the convention itself
 **To read what is in force, read [`../DECISIONS.md`](../DECISIONS.md)** — one line per decision. This
 directory is the archive behind it.
 
-The Mac app's ADRs are marked *superseded by 0064*: they are history, not rules in force.
+ADRs marked *superseded* are history, not rules in force.
 
 | # | Decision | Status |
 |---|---|---|
 | [0001](0001-adrs-live-in-docs-adr.md) | ADRs live in `docs/adr/`, numbered, superseded rather than edited | Accepted |
-| [0002](0002-diagrams-land-in-the-repo.md) | Evidenced diagrams land in `docs/arch/`, with their IR beside them | Accepted, amended by 0033 |
-| [0003](0003-the-staleness-probe-bumps-the-revision.md) | The diagram staleness probe bumps the revision to HEAD | Accepted |
-| [0004](0004-compare-cited-paths-not-the-whole-tree.md) | Compare cited paths, not the whole tree, before advancing a pin | Accepted |
-| [0005](0005-re-assert-head-before-validating.md) | Re-assert HEAD before validating, not only at the start | Accepted |
+| [0002](0002-diagrams-land-in-the-repo.md) | Evidenced diagrams land in `docs/arch/`, with their IR beside them | Accepted, amended by 0033, superseded by 0065 |
+| [0003](0003-the-staleness-probe-bumps-the-revision.md) | The diagram staleness probe bumps the revision to HEAD | Accepted, superseded by 0065 |
+| [0004](0004-compare-cited-paths-not-the-whole-tree.md) | Compare cited paths, not the whole tree, before advancing a pin | Accepted, superseded by 0065 |
+| [0005](0005-re-assert-head-before-validating.md) | Re-assert HEAD before validating, not only at the start | Accepted, superseded by 0065 |
 | [0006](0006-ask-for-their-approach-before-showing-yours.md) | The walkthrough gate always asks; the rule governs depth | Accepted |
 | [0007](0007-raise-the-pipeline-line-ceiling-to-988.md) | Raise the pipeline line ceiling to 988, and install the check | Accepted |
 | [0008](0008-replace-the-board-add-the-opportunity-door.md) | Replace the board; add the opportunity door rather than merge it | Accepted |
@@ -51,7 +51,7 @@ The Mac app's ADRs are marked *superseded by 0064*: they are history, not rules 
 | [0030](0030-insights-runs-its-agent-headlessly.md) | Insights runs its agent headlessly (`claude -p` / `codex exec`) | Accepted, superseded by 0064 |
 | [0031](0031-a-killed-run-leaves-a-record-and-the-next-launch-offers-to-continue-it.md) | A killed run leaves a record, and the next launch offers to continue it | Accepted, superseded by 0064 |
 | [0032](0032-a-tapped-file-opens-beside-the-work-or-floats-over-it.md) | A tapped file opens beside the work, or floats over it | Accepted, superseded by 0064 |
-| [0033](0033-every-diagram-type-lands-in-docs-arch.md) | Every diagram type lands in `docs/arch/`, labelled rather than hidden | Accepted |
+| [0033](0033-every-diagram-type-lands-in-docs-arch.md) | Every diagram type lands in `docs/arch/`, labelled rather than hidden | Accepted, superseded by 0065 |
 | [0034](0034-a-failed-headless-run-keeps-its-evidence.md) | A failed headless run keeps its evidence, and one rule places every prompt | Accepted, superseded by 0064 |
 | [0035](0035-the-board-stores-what-git-cannot-see.md) | The board stores what git cannot see (`.devdesk/board.json`) | Accepted, amended by 0037, superseded by 0064 |
 | [0036](0036-agents-run-over-a-protocol-and-the-terminal-leaves-the-app.md) | Agents run over a protocol (ACP), and the terminal leaves the app | Accepted, superseded by 0064 |
@@ -83,3 +83,4 @@ The Mac app's ADRs are marked *superseded by 0064*: they are history, not rules 
 | [0062](0062-auto-presses-start-and-starts-local-cards.md) | Auto presses the card's own Start, and starts local cards | Accepted, superseded by 0064 |
 | [0063](0063-quit-is-the-only-way-out-and-it-keeps-what-was-running.md) | Quit is the only way out, it asks, and it keeps what was running to resume | Accepted, superseded by 0064 |
 | [0064](0064-dev-desk-is-a-plugin-and-the-mac-app-is-removed.md) | Dev Desk is a Claude Code plugin; the Mac app is removed, and 21 doors become 15 | Accepted |
+| [0065](0065-diagrams-are-mermaid-in-markdown-and-archify-is-removed.md) | Diagrams are Mermaid in Markdown; Archify and `dev:arch` are removed | Accepted |

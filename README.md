@@ -74,7 +74,7 @@ stocking an empty tracker, or setting up a new project. It is read-only and neve
 | `/dev:prod` · `/dev:rollback` | Promote verified work to production, or recover a broken release |
 | `/dev:launch` · `/dev:launch-kill` | Build and launch the app (simulator, device, or web dev server), and stop it |
 | `/dev:shots` | Capture screens from the running app, sized for the stores if asked |
-| `/dev:arch` | Draw a diagram where every box points at real code (needs [Archify](https://github.com/tt-a1i/archify), downloaded on first use) |
+| `/dev:diagram` | Draw a Mermaid diagram where every box cites the file it stands for |
 
 Each door's inputs, outputs and examples are in the
 **[command reference](docs/guide/COMMANDS.md)**.
@@ -89,7 +89,7 @@ in. Details in [hooks/README.md](hooks/README.md).
 ### `dev`, the optional helper
 
 A stdlib-only Python script for the parts that are computed rather than judged: `dev doctor`,
-`dev board`, `dev state`, `dev project`, `dev run`. Every door works without it. `install.sh` puts it
+`dev board`, `dev state`, `dev project`, `dev run`, `dev diagram check`. Every door works without it. `install.sh` puts it
 on your `PATH` when `~/.local/bin` or `~/bin` already is; otherwise run
 `python3 ~/.claude/.dev-root/scripts/dev.py doctor`.
 

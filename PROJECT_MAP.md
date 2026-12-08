@@ -23,7 +23,7 @@ small deterministic helper.
 | Doors | 15 × `skills/<name>/SKILL.md`, plus the root `SKILL.md`, shipped as the Claude Code plugin `dev` (`.claude-plugin/`) |
 | Shared contracts | `shared/entry.md` (workspace + write boundary) and `shared/pipeline.md` (17 phases; 11–14 each have a door) — the files nearly every door reads |
 | Flow files | a file one flow reads lives with that flow ([ADR 0015](docs/adr/0015-files-live-with-the-flow-that-reads-them.md)): `platforms/web/` and `platforms/mobile/` hold each platform's `MASTER_PROMPT.md`, `FEATURE_PROMPT.md` and Phase 10/11/14 overlays (`pipeline-web.md`; `pipeline-{ios,android,kmp}.md`); `skills/prod/prod-secrets*.md` is the production secrets pre-flight |
-| Helper CLI | `scripts/dev.py` — **stdlib only**, Python 3.9-compatible. `state` · `board` · `run` · `doctor` · `project` |
+| Helper CLI | `scripts/dev.py` — **stdlib only**, Python 3.9-compatible. `state` · `board` · `run` · `doctor` · `project` · `diagram check` |
 | Hooks | `hooks/*.sh` — bash + `jq`, wired by `hooks/hooks.json` when installed as the plugin; a symlink install links them into `~/.claude/hooks/` by hand (`hooks/README.md`) |
 | Tests | stdlib `unittest`, one file per script under `tests/<area>/test_*.py`, run as `PYTHONPATH=. python3 <file>` |
 | CI | `.github/workflows/` — `line-budget.yml` (sums `shared/pipeline.md` + `shared/pipeline/*.md` against the ceiling and count in `docs/guide/CONTRIBUTING.md`; it measured the index alone from the 2026-09-14 split until #90 and was red on every run for a week),  and `tests.yml`. Each installed **on its own**; `hooks/pr-gates.yml`, beside the `pr-gates.sh` hook that mirrors it, is a template for *other* repos and is deliberately never installed here |
@@ -102,8 +102,6 @@ plugin runs wherever the `claude` CLI does.
   looks for `- [ ] #N` checklist lines in the parent's body, while `shared/pipeline.md` Phase 5
   forbids checkbox slices and requires the `sub_issues` API. So a parent filed the way the pipeline
   demands — #59 is the first — is offered as startable in `dev board`.
-- **`docs/arch/` predates the 2026-12-07 trim.** Its diagrams still draw the Mac app and the removed
-  doors; they need a redraw, not a re-pin.
 
 **Deferred deliberately:**
 
@@ -120,18 +118,3 @@ plugin runs wherever the `claude` CLI does.
 - **Antigravity CLI is not installed**, though `install.sh` links skills into its directory. The
   binary on `PATH` is a shim that reports the real CLI missing, so `dev run --agent antigravity` is
   refused rather than guessed. Gemini has no confirmed non-interactive invocation either.
-- **Two of the three evidenced diagrams have an orphaned pin.** `docs/arch/dev-family.architecture.json`
-  (pinned `90bcc4fa…`) and `docs/arch/dev-journey.architecture.json` (pinned `f1bc5fcb…`) each cite
-  a commit that is not an ancestor of `main` or this branch — an earlier squash merge likely dropped
-  it from history while the commit object itself is still present locally (`git cat-file -t`
-  succeeds), which is why `archify validate` still reads `ok` today. Neither pin resolves for a
-  fresh clone, or after this machine's next `git gc`. Not caused by PR #50: none of the 115 files
-  it changed intersect either diagram's cited paths. Needs a re-pin at a reachable commit;
-  `docs/arch/` is out of this task's touch-list. **`dev-family` needs a redraw, not only a re-pin:**
-  it still draws a `dev:ui` component citing `skills/ui/SKILL.md`, and its CLI note lists `ui` —
-  both retired 2026-09-11 (ADR 0014). The family has 15 doors since 2026-12-07; the
-  diagram still draws 22. **Both IRs also cite files that moved on
-  2026-09-11** ([ADR 0015](docs/adr/0015-files-live-with-the-flow-that-reads-them.md)): `dev-family`
-  cites the iOS, Android and web overlays and the secrets pre-flight at their old `shared/` paths, now
-  under `platforms/mobile/`, `platforms/web/` and `skills/prod/`; `dev-journey` cites the secrets
-  pre-flight. Each IR must name the new paths before it can be re-pinned at a commit after the move.

@@ -24,7 +24,7 @@ path resolves the same on every machine regardless of where the repo was cloned:
 | Antigravity | its registered skills path (`install.sh` reads it from config) — else `~/.agents/skills/dev/` |
 
 **The paths stay absolute on purpose.** These doors run inside somebody else's repo, where a bare
-`shared/entry.md` resolves to a file that does not exist — `dev:findings` Phase 2 and `dev:arch`
+`shared/entry.md` resolves to a file that does not exist — `dev:findings` Phase 2 and the old `dev:arch`
 Phase 0 both carry that scar. Absolute is the fix; a home-directory prefix was the accident.
 
 A clone that has never been installed has no such root. Run `install.sh` first.
@@ -240,15 +240,15 @@ this pipeline exists to refuse.
 | `dev:shots` | — | **nothing** — a tool; it reads `dev:launch`'s discovery and that skill's Phase 3, not this pipeline's |
 | `dev:board` | — | **Universal Rules only** (`18-output-and-universal-rules.md`) — it skips Right-Size (ceremony on a board) but consumes *never guess ticket content* |
 | `dev:comment-budget` | — | **Guiding Principles + Universal Rules only** (`00-principles.md` + `18-output-and-universal-rules.md`) — a tool, so it skips Right-Size, but it APPLIES Short Documentation and cannot improvise a rule it never read |
-| `dev:arch` | — | **Guiding Principles + Universal Rules only** (`00-principles.md` + `18-output-and-universal-rules.md`) — a tool, so it skips Right-Size; it consumes Simplicity First, which is what lets it REFUSE a diagram the target does not need |
-| `dev:findings` | — | **Guiding Principles + Universal Rules + Right-Size** (`00-principles.md` + `18-output-and-universal-rules.md`) — the family's largest fan-out reads the rule that governs fan-outs. Not Phase 0: it delegates filing to the `dev:create-*` doors, which load it themselves |
+| `dev:diagram` | — | **Guiding Principles + Universal Rules only** (`00-principles.md` + `18-output-and-universal-rules.md`) — a tool, so it skips Right-Size; it consumes Simplicity First, which is what lets it REFUSE a diagram the target does not need |
+| `dev:findings` | — | **Guiding Principles + Universal Rules + Right-Size** (`00-principles.md` + `18-output-and-universal-rules.md`) — the family's largest fan-out reads the rule that governs fan-outs. Not Phase 0: it delegates filing to `dev:create`, which loads it itself |
 
 **A tool-kind door loads only what it consumes.** The always-list is the floor for *phases*, which
 are sized by tier; a tool runs no phase, so Right-Size has nothing to size and loading it is the
 ceremony GUIDE principle 4 refuses. That is why every tool row above reads `nothing` — except
-`dev:comment-budget`, `dev:findings` and `dev:arch`. `comment-budget` **applies a rule**, and a rule it has not read is a
+`dev:comment-budget`, `dev:findings` and `dev:diagram`. `comment-budget` **applies a rule**, and a rule it has not read is a
 rule it will improvise; `findings` **fans out wider than any phase does**, so the one section a tool
-would normally skip — Right-Size — is the one it most needs; `arch` **refuses targets**, and
+would normally skip — Right-Size — is the one it most needs; `diagram` **refuses targets**, and
 Simplicity First is the rule it refuses them with. Read what you consume; name it in the row, and let the
 row disagree with the default when the door earns it.
 
@@ -266,12 +266,9 @@ else the pipeline calls (`superpowers:*`, `code-review` as `dev:code-review`'s e
 `supabase`, `feature-dev:*`) is a plugin that installs anywhere. `dev:launch` is the one that would
 simply be missing after a clone, taking mobile verification down with it.
 
-**`dev:arch` is the family's one THIRD-PARTY dependency, and a different category again.** It renders
-through [Archify](https://github.com/tt-a1i/archify) — an external MIT package, not an Anthropic
-plugin and not a personal skill — and it does not degrade: without Archify the door stops rather than
-falling back to an unvalidated picture, because the validator is the entire reason to prefer it over
-a hand-drawn SVG. That coupling is deliberate and it is the skill's largest risk; it is written down
-in that skill's *Known limits* rather than left for a reader to discover.
+**The family has no third-party dependency.** `dev:diagram` writes Mermaid inside Markdown, which
+GitHub and most editors render, and checks its citations with `dev diagram check`. It replaced
+`dev:arch` and its external renderer, Archify, on 2026-12-08 (ADR 0065).
 
 `dev:docs` reads `PROJECT_MAP.md` as its *subject*, not as context load — checking whether it is
 current is the job, not the preparation.
@@ -313,7 +310,7 @@ fields you inferred rather than resolved.
 | `dev:shots` | — | a running app | **tool** |
 | `dev:board` | — | the repo's tracker | **tool** |
 | `dev:comment-budget` | — | a repo or a path | **tool** |
-| `dev:arch` | — | a system to draw | **tool** |
+| `dev:diagram` | — | a system to draw | **tool** |
 | `dev:findings` | — | an existing app | **tool** → feeds Phase 0 |
 | `dev:roadmap` | — | the repo's own evidence | **tool** → feeds Phase 0 |
 
