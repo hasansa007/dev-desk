@@ -74,7 +74,7 @@ stocking an empty tracker, or setting up a new project. It is read-only and neve
 | `/dev:prod` · `/dev:rollback` | Promote verified work to production, or recover a broken release |
 | `/dev:launch` · `/dev:launch-kill` | Build and launch the app (simulator, device, or web dev server), and stop it |
 | `/dev:shots` | Capture screens from the running app, sized for the stores if asked |
-| `/dev:diagram` | Draw a Mermaid diagram where every box cites the file it stands for |
+| `/dev:diagram` | Draw a Mermaid diagram where every box cites the file it stands for; bare, it offers a menu (a flow, the screens, the architecture, check, update) |
 
 Each door's inputs, outputs and examples are in the
 **[command reference](docs/guide/COMMANDS.md)**.

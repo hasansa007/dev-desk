@@ -84,12 +84,14 @@ runs Phase 15 instead: address each comment, push, and return to the merge gates
 | `/dev:launch-kill` | Stop this project's servers started by the launch workflow. |
 | `/dev:shots` | Capture screens from the running app. |
 | `/dev:comment-budget` | Report comments and docstrings that exceed the documentation budget. Add `--apply` to make changes. |
-| `/dev:diagram` | Draw a Mermaid diagram in Markdown where every box cites its file; `dev diagram check` verifies the citations. |
+| `/dev:diagram` | Draw a Mermaid diagram in Markdown where every box cites its file. Bare, it shows a menu: a flow's data path, the screen map, the architecture, check, or update a stale one. `check` and `update <name>` go straight there. |
 
 ```text
 /dev:launch
 /dev:shots
+/dev:diagram
 /dev:diagram the dev family
+/dev:diagram check
 /dev:launch-kill
 ```
 
