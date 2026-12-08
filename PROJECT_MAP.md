@@ -1,6 +1,6 @@
 ---
 type: map
-reviewed: 2026-09-21
+reviewed: 2026-12-08
 ---
 
 # PROJECT_MAP
@@ -24,10 +24,10 @@ small deterministic helper.
 | Shared contracts | `shared/entry.md` (workspace + write boundary) and `shared/pipeline.md` (17 phases; 11–14 each have a door) — the files nearly every door reads |
 | Flow files | a file one flow reads lives with that flow ([ADR 0015](docs/adr/0015-files-live-with-the-flow-that-reads-them.md)): `platforms/web/` and `platforms/mobile/` hold each platform's `MASTER_PROMPT.md`, `FEATURE_PROMPT.md` and Phase 10/11/14 overlays (`pipeline-web.md`; `pipeline-{ios,android,kmp}.md`); `skills/prod/prod-secrets*.md` is the production secrets pre-flight |
 | Helper CLI | `scripts/dev.py` — **stdlib only**, Python 3.9-compatible. `state` · `board` · `run` · `doctor` · `project` |
-| Hooks | `hooks/*.sh` — bash + `jq`, installed into `~/.claude/hooks/` |
+| Hooks | `hooks/*.sh` — bash + `jq`, wired by `hooks/hooks.json` when installed as the plugin; a symlink install links them into `~/.claude/hooks/` by hand (`hooks/README.md`) |
 | Tests | stdlib `unittest`, one file per script under `tests/<area>/test_*.py`, run as `PYTHONPATH=. python3 <file>` |
 | CI | `.github/workflows/` — `line-budget.yml` (sums `shared/pipeline.md` + `shared/pipeline/*.md` against the ceiling and count in `docs/guide/CONTRIBUTING.md`; it measured the index alone from the 2026-09-14 split until #90 and was red on every run for a week),  and `tests.yml`. Each installed **on its own**; `hooks/pr-gates.yml`, beside the `pr-gates.sh` hook that mirrors it, is a template for *other* repos and is deliberately never installed here |
-| Install | `install.sh` symlinks the clone into each CLI's skills dir as `dev`, maintains the family's root at `~/.claude/.dev-root`, and links `scripts/dev.py` as the `dev` command into `~/.local/bin` (or `~/bin`) when one is already on `PATH`. A **plugin** install creates no per-CLI link, so `context-load.sh` maintains the same root from its SessionStart hook ([ADR 0054](docs/adr/0054-the-install-root-is-one-hidden-symlink-not-a-skills-directory.md)). **`apps/desk/install.sh` is a different thing**: it builds Dev Desk Release, ad-hoc signed, into `~/Applications` — the bundle you actually open, which is not the DerivedData one Xcode builds (ADR 0024's context) |
+| Install | `install.sh` symlinks the clone into each CLI's skills dir as `dev`, maintains the family's root at `~/.claude/.dev-root`, and links `scripts/dev.py` as the `dev` command into `~/.local/bin` (or `~/bin`) when one is already on `PATH`. A **plugin** install creates no per-CLI link, so `context-load.sh` maintains the same root from its SessionStart hook ([ADR 0054](docs/adr/0054-the-install-root-is-one-hidden-symlink-not-a-skills-directory.md)). |
 
 **Paths inside the family are the INSTALL ROOT** (`~/.claude/.dev-root/…`), never the clone path.
 Absolute on purpose: doors run inside somebody else's repo, where a relative `shared/entry.md`
