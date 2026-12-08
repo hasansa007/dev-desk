@@ -1,7 +1,6 @@
 ## Phase 0 — Filing (standalone entry only)
 
-Creating the work item. Reached ONLY from `dev:create-bug` / `dev:create-issue` /
-`dev:create-epic` — a `/dev` run never executes it, because by then the item exists. It produces one
+Creating the work item. Reached ONLY from `dev:create` — a `/dev` run never executes it, because by then the item exists. It produces one
 issue number and stops.
 
 ### Filing is intake, not work
@@ -56,7 +55,7 @@ EOF
 - **One item per invocation.** Three problems in one description are three issues — say so and ask
   which to file, or file the first and name the rest. Silently folding them into one produces the
   issue that later gets half-closed.
-- **The type is a default, not a contract.** `dev:create-bug` pointed at something plainly a feature
+- **The type is a default, not a contract.** `dev:create bug` pointed at something plainly a feature
   files a feature and says so. Stop on Ambiguity outranks the door you came through.
 - **These issues never auto-close** — `Closes #N` does not fire in a repo whose feature PRs target
   pre prod. `dev:prod` → *Next* offers the write-back; that is where they close.

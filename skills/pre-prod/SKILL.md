@@ -44,4 +44,4 @@ End by naming what remains and asking (`entry.md` → *Never end silently*):
 > it, and it needs its own decision plus any pending migrations applied first. Promote now, or let
 > it sit in pre prod?"
 
-`dev:review` (Phase 15) if reviewers request changes — it loops back into these gates, not forward.
+`dev:code-review #N` (Phase 15) if reviewers request changes — it loops back into these gates, not forward.

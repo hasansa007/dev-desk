@@ -1,8 +1,9 @@
 ---
 name: findings
 description: >
-  Reads an EXISTING app's flows and reports what is wrong with it — real bugs, and the architectural
-  drift between the patterns actually in use — then files the confirmed ones. It suggests and never
+  The HUNTER. Reads an EXISTING app's flows and reports what is wrong with it through four lenses —
+  real bugs, outdated or deprecated APIs, weak or missing tests, and architectural drift between the
+  patterns actually in use — then files the confirmed ones. It suggests and never
   implements: no fix, no refactor, no rewrite.
   Every finding is adversarially verified against the code before it can be filed, because a tracker
   full of plausible-but-wrong issues is worse than an empty one and `dev:board` will rank it either
@@ -11,7 +12,8 @@ description: >
   finder per flow, and shapes what it files so several issues can be started at once.
   Trigger on: "what's wrong with this app", "find the bugs in this codebase", "survey the code",
   "audit the architecture", "is this MVVM or clean", "the architecture is inconsistent",
-  "what should we fix", "review the whole app".
+  "what should we fix", "review the whole app", "hunt for bugs", "what's outdated", "which tests
+  are weak".
 allowed-tools: [git, gh, rg, grep, Read, Write, Agent]   # Read: every verdict is read-backed. Write: the report. Agent: one finder per flow.
 ---
 
@@ -24,12 +26,18 @@ one that finds out.
 **It suggests. It never implements.** No fix, no refactor, no rewrite, not even an obvious one.
 The output is a report and, on confirmation, issues. `/dev #N` does the work afterwards.
 
-> **Sibling: `dev:ideation`.** This door asks *what does this do that it should not?* — defects and
-> architectural drift. That one asks *what does this do adequately that could be materially better?*
-> — performance, security and quality opportunities, filed as `enhancement`. They discover the same
-> flows and fan out the same way, so **run one, not both, unless you mean to.** Defects first: what
-> is broken changes which improvements are worth making. This door is the source of truth for the
-> protocol they share — Phases 2, 3, 4, 5 and 8.
+## The four lenses
+
+Every finder looks through all four unless `--lens` narrows it. Each finding names its lens.
+
+| Lens | Asks | Where it runs |
+|---|---|---|
+| **bugs** | what does this do that it should not? | Phase 4 finders, Phase 5 verification |
+| **api** | which call, SDK or dependency is deprecated, superseded or pinned to a version with a known problem? | Phase 4 — *The API lens* |
+| **tests** | which behaviour has no test, and which test passes without proving anything? | Phase 4 — *The tests lens* |
+| **arch** | where do the patterns in use disagree, and who owns state? | Phase 4b and Phase 6 |
+
+It replaced `dev:ideation` and `dev:insights` on 2026-12-07: one hunter instead of three doors.
 
 ## Phase 1 — Arguments
 
@@ -39,6 +47,7 @@ The output is a report and, on confirmation, issues. `/dev #N` does the work aft
 | A flow name (`checkout`) | that flow only | all |
 | `--arch` | Phase 6 only — skip Phases 4 and 5 entirely | both |
 | `--bugs` | Phases 4 and 5 only — skip Phase 6 | both |
+| `--lens=bugs,api,tests,arch` | only these lenses (`--arch` and `--bugs` are shorthands) | all four |
 | `--plan=decide\|alert` | how the fan-out is approved (Phase 4) | `alert` |
 | `--walkthrough=decide\|alert\|skip` | Phase 8 | `alert` |
 | `--file=decide\|alert\|skip` | Phase 9 | `alert` |
@@ -47,7 +56,7 @@ The output is a report and, on confirmation, issues. `/dev #N` does the work aft
 ### The stops are chosen before the run starts (ADR 0043)
 
 This door stops three times: to approve the fan-out, to walk each finding through, and to file. A run
-started from Dev Desk — often in the background, where **nobody is there to answer** — is told up front
+started in the background — where **nobody is there to answer** — is told up front
 what each stop does. A run with no stop arguments asks at all three, exactly as before.
 
 | Value | Means |
@@ -63,10 +72,10 @@ that asks anyway is a run that hangs in the background.
 expected finding). If the plan exceeds it, **start nothing** and end with exactly one line, first:
 
 ```
-Refused: the plan needs <n> agents and the limit is <max>. Narrow the scope (one flow, --bugs or --arch) or raise the limit in Dev Desk → Settings → Execution.
+Refused: the plan needs <n> agents and the limit is <max>. Narrow the scope (one flow, --bugs or --arch) or raise --max-agents.
 ```
 
-Dev Desk shows a run that ends with `Refused:` as failed, with that line. Never narrow silently to fit.
+A caller treats a run that ends with `Refused:` as failed, with that line. Never narrow silently to fit.
 If checkers alone would push a started run past the limit, stop spending, write the report with what
 was verified, and name what was left unverified — the limit still holds.
 
@@ -235,6 +244,18 @@ view — one line per piece of state it holds, naming its owner. The inventory i
 - **a model holding a dependency it only uses to answer events**, where passing data in and sending
   actions out to the parent would do
 
+**The API lens.** Each finder lists the external APIs, SDK calls and dependencies its flow uses, and
+checks each against the version the project pins and the vendor's current documentation — a web search,
+never memory, because what is current changes. A finding is a call that is deprecated, removed in a
+version the project is about to reach, superseded by a first-party replacement the project already
+depends on, or pinned to a version with a published fix it lacks. The mechanism names the vendor's
+page and the version. "A newer major exists" alone is not a finding.
+
+**The tests lens.** Each finder maps the flow's behaviours to the tests that cover them. Findings:
+a behaviour with no test at all; a test that cannot fail — it asserts on a mock it configured, or on
+nothing; a test that pins known-wrong behaviour; a test skipped or quarantined with no issue named. The
+mechanism names the behaviour and the test file, or says none exists.
+
 **Each finder runs three narrower lenses:**
 
 - **Claims.** Every checkable word in a comment, docstring or decision record — "never", "always",
@@ -251,7 +272,7 @@ image state lived in views, favourites in the list store, and the detail screen 
 its contact — four review findings, one ownership cause. None of it was visible as a consistency split.
 
 **A finding without a mechanism is a guess.** *"Open a course with 40+ lessons, scroll to lesson 30,
-press back"* is a finding; *"navigation seems fragile"* is a feeling. This is `dev:create-bug`'s
+press back"* is a finding; *"navigation seems fragile"* is a feeling. This is `dev:create bug`'s
 `## Steps` standard applied one step earlier, and it is the whole difference between a findings run and a
 vibe.
 
@@ -357,7 +378,7 @@ State the cost of doing nothing, or the recommendation is a preference.
 
 ### 7a — One ticket per fix, and every shared line of code named
 
-A report row is read as a ticket — by a person and by Dev Desk, which lists every row. Twenty-six rows
+A report row is read as a ticket — by a person and by any tool that lists every row. Twenty-six rows
 for eight fixes is a board nobody starts. So before writing, shape the verified findings:
 
 - **Fold findings that are one fix into one entry.** Same fix site and one change fixes all of them —
@@ -466,21 +487,21 @@ Declared <shape>  ·  Actual <agents, wall, tokens, calls>  ·  Overrun <what an
 
 **Every verified finding is an entry with an `id:`, and its fate is written in exactly one other place.**
 A finding that merges into an open issue keeps its entry under CONFIRMED (or the drift list) and gets one
-`ALREADY TRACKED` line — `<id> → #N · merged` — never a free-form bullet of its own: Dev Desk reads every
+`ALREADY TRACKED` line — `<id> → #N · merged` — never a free-form bullet of its own: a reader takes every
 bullet in CONFIRMED as new work and every `ALREADY TRACKED` merge and `## FILED` row as done, keyed by `id`.
 The FILED table's first two columns are always `id | #issue`. **The entry's first line is its title** — one
 sentence, no file paths; paths go on the indented lines. Scar, 2026-09-19: a merged finding written as an
 un-id'd bullet and two drift items with paths in their titles rendered as three raw report lines, and a
-FILED table Dev Desk never read left ten filed findings saying "not filed yet".
+FILED table the reader never parsed left ten filed findings saying "not filed yet".
 
 **The field lines are indented under their entry, one `key:` per field or several separated by three
-spaces**, and `id:` is required on every entry once any entry has one — Dev Desk resolves `needs`,
+spaces**, and `id:` is required on every entry once any entry has one — a reader resolves `needs`,
 `shares`, `held` and the GROUPS lists through it, and an unresolvable reference is shown as one.
 
 **A finding's line may be bulleted (`-`) or numbered (`1.`)** — numbering a ranked CONFIRMED list is
 expected, and the section heading is what decides a verdict, not the marker. A drift list keeps its
 `**Drift — CONFIRMED**` / `**Drift — PLAUSIBLE**` heading inside `## ARCHITECTURE`: those bold lines
-are what separate the section's verdicts from its prose, for a human and for Dev Desk alike.
+are what separate the section's verdicts from its prose, for a human and for a parser alike.
 
 ### The `## COST` section — reconcile the estimate, or it never improves
 
@@ -560,7 +581,7 @@ the last one.
 ## Phase 9 — Offer to file, shaped for parallel work
 
 **`--file`:** `alert` asks before filing anything, as written. `skip` files nothing — the report is the
-result, and Dev Desk files from its Findings screen. `decide` files the confirmed set by the rules below
+result, and filing is a later `/dev:findings --file=alert` on the same report or `/dev:create`. `decide` files the confirmed set by the rules below
 without asking, and lists what it filed at the end of the report.
 
 Ask before filing anything (under `alert`). Then, for the confirmed set:
@@ -570,16 +591,16 @@ Ask before filing anything (under `alert`). Then, for the confirmed set:
   this door:** a finding that matches a row of the repo's decided-but-not-built register (e.g.
   `docs/06-roadmap.md`) is filed and the row is named in the report, so `dev:docs` re-points it — this
   door does not edit docs.
-- Bugs → `dev:create-bug`, one per finding, mechanism carried into `## Steps` intact.
+- Bugs → `dev:create bug`, one per finding, mechanism carried into `## Steps` intact.
 - **Name this run in `## Suspected`, and say what the verdict does NOT cover:** *"found by
   `dev:findings` <date>; two checkers confirmed the mechanism against the code — not reproduced at
   runtime."* That field is already the unverified one, which is exactly the right strength. Phase 4
   reads it to start its evidence ladder at layer 3 instead of layer 1, and to know it must still run
   layers 3–5. Without the line the issue is indistinguishable from a hand-written one and the
   adversarial verification is spent twice.
-- Architecture → `dev:create-epic` for the drift, or an ADR when it is a decision rather than work.
+- Architecture → `dev:create epic` for the drift, or an ADR when it is a decision rather than work.
   **`dev:docs` owns ADRs** — their numbering and location are its rules, not this skill's. Hand it over rather than inventing a path.
-- **The coordination lines go in `## Scope`** — `dev:create-bug`'s existing field for *where it
+- **The coordination lines go in `## Scope`** — `dev:create bug`'s existing field for *where it
   bites*: `touches`, `needs`, `shares` and `group`, verbatim from the report. Do not invent a
   template field: per `docs/guide/CONTRIBUTING.md`, a per-type field belongs to the `dev:create-*`
   member, not to a caller asserting one from outside.
@@ -588,9 +609,9 @@ Ask before filing anything (under `alert`). Then, for the confirmed set:
   the work it waited for (`shared/pipeline/04-phase-03-branch-naming.md` → *Shared code*). Calling
   every shared file a block serialises a codebase behind its utils module; calling nothing a block
   sends two agents to rewrite one function and leaves the merge to whoever finishes second.
-- **A group files as a `dev:create-epic` parent with its tickets as sub-issues**, in group order.
+- **A group files as a `dev:create epic` parent with its tickets as sub-issues**, in group order.
   This is the one caller that files an epic's slices itself (ADR 0040): Phases 4–5 already
-  investigated each one against the code, which is what `dev:create-epic` waits for Phase 5 to do.
+  investigated each one against the code, which is what `dev:create epic` waits for Phase 5 to do.
   **With no tracker** (ADR 0027) the group is a parent entry in `docs/backlog/` and each ticket's
   entry carries `group:`, `order:`, `needs:` and `touches:` in its header.
 - **Starting over adopts what already started.** Before filing, match every entry against open

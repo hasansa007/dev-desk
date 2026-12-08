@@ -1,7 +1,7 @@
 """shared/board-rules.json against scripts/dev.py — the Python half of ADR 0055's registry.
 
-The Swift half is apps/desk/DeskCore/Tests/DeskCoreTests/BoardConformanceTests.swift. Both read the same
-file and both fail on a rule they do not bind, so a rule added to one reader alone cannot go green.
+The Swift half went with the Mac app (ADR 0064); this file is now the registry's only reader's check:
+it fails on a rule dev.py does not bind.
 """
 import json
 import os

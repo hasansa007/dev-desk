@@ -188,4 +188,4 @@ collapsed to "delete everything" than a repo that had none.
 
 - Report only → offer `--apply`, naming the branch it would cut.
 - Applied → the branch is unreviewed. `dev:code-review` on the diff, then `dev:pre-prod` for the PR.
-- Name-smells found → offer `dev:create-issue` so the backlog becomes an issue, not scrollback.
+- Name-smells found → offer `dev:create` so the backlog becomes an issue, not scrollback.

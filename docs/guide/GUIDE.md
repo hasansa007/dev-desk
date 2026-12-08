@@ -20,20 +20,17 @@ In Claude Code:
 
 An issue number, issue URL, or plain description starts the workflow. Bare `/dev` **orients** — it detects whether you have work in flight, a stocked board, an empty tracker or a fresh project, and offers only the doors that fit. It is read-only. See [Getting started](GETTING-STARTED.md).
 
-To capture work without implementing it, use `/dev:create-issue`, `/dev:create-bug`, or `/dev:create-epic`.
+To capture work without implementing it, use `/dev:create` — it files a feature, a bug or an epic parent.
 
 ### When the board is empty
 
-Four doors put work *on* it, and none of them invents any — every finding traces to something already in the code or already written down:
+Two doors put work *on* it, and none of them invents any — every finding traces to something already in the code or already written down:
 
 | | |
 |---|---|
-| `/dev:findings` | what is **wrong** — defects and architectural drift |
-| `/dev:ideation` | what is **worth doing** — performance, security, quality |
+| `/dev:findings` | the hunter — bugs, outdated APIs, weak tests and architectural drift |
 | `/dev:roadmap` | groups their findings into **milestones**; the active one is the board's queue |
-| `/dev:insights` | answers a question about the codebase with citations, and keeps what lasts in `PROJECT_MAP.md` |
 
-`findings` and `ideation` read the same flows the same way, so run one, not both — defects first, since what is broken changes which improvements are worth making.
 
 ## Choose the depth
 
@@ -61,7 +58,7 @@ You can start from an existing branch, diff, or PR:
 /dev:verify
 /dev:docs
 /dev:code-review
-/dev:review https://github.com/you/repo/pull/123
+/dev:code-review https://github.com/you/repo/pull/123
 ```
 
 Verification continues automatically into documentation checks. Release actions require approval. See [all commands](COMMANDS.md) for the other entry points.

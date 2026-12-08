@@ -2,7 +2,7 @@
 name: roadmap
 description: >
   Proposes what to build NEXT, from evidence the repo already wrote down — its recorded gaps,
-  PROJECT_MAP's ORPHANS & PENDING, and prior `dev:findings` / `dev:ideation` reports — then writes the
+  PROJECT_MAP's ORPHANS & PENDING, and prior `dev:findings` reports — then writes the
   accepted themes as GitHub MILESTONES with EPIC PARENTS underneath. The milestone is what
   `dev:board` reads as its QUEUE column, so this is the door that makes a queue exist.
   Files PARENTS ONLY: slices are cut at Phase 5 on the first `/dev #E`, where investigation has
@@ -17,7 +17,7 @@ allowed-tools: [gh, git, rg, grep, Read]
 
 # roadmap — what to build next, from what the repo already knows
 
-A **tool**, not a phase. It sits **upstream of Phase 0** beside `dev:findings` and `dev:ideation`, and
+A **tool**, not a phase. It sits **upstream of Phase 0** beside `dev:findings`, and
 downstream of both: they find things, this one decides what the findings add up to.
 
 **It proposes and writes containers. It never decomposes and never starts work.**
@@ -25,13 +25,12 @@ downstream of both: they find things, this one decides what the findings add up 
 | This door writes | This door never writes |
 |---|---|
 | GitHub **milestones** — one per accepted theme | slices or child issues (Phase 5 owns those) |
-| **Epic parents** via `dev:create-epic` | code, branches, or a PR |
+| **Epic parents** via `dev:create epic` | code, branches, or a PR |
 
 ## The loop it closes
 
 ```
-dev:findings ─┐
-dev:ideation ─┴▶ docs/{findings,ideation}/<date>.md ─┐
+dev:findings ──▶ docs/findings/<date>.md ────────────┐
 PROJECT_MAP.md → ORPHANS & PENDING ──────────────────┤
 the repo's own recorded gaps ────────────────────────┤
                                                      ▼
@@ -86,7 +85,7 @@ never render the same — `dev:board` Phase 3's rule.
 ### The active milestone
 
 `dev:board`'s QUEUE column is *the active milestone's members*, so exactly one milestone is active
-at a time. **Active = the top open milestone of Dev Desk's Plan order (`.devdesk/plan.json`, ADR 0046)**
+at a time. **Active = the top open milestone of the stored Plan order (`.devdesk/plan.json`, ADR 0046)**
 when one is stored; otherwise the open milestone with the nearest `due_on`, and if none has a due date, the
 oldest open one. `scripts/dev.py board` applies the same rule. Say which one you resolved and why. If two are equally near, **ask** — a queue that
 silently picks one is a queue nobody can trust.
@@ -133,7 +132,7 @@ line for is one you invented, and everything built on it inherits that.
 
 **If the repo records nothing, say so and stop proposing.** *"This repo declares no gaps, has no
 `ORPHANS & PENDING`, no prior reports and an empty tracker — I have no evidence to build a roadmap
-from"* is a complete and honest answer. Offer `dev:findings` or `dev:ideation` to **generate** the
+from"* is a complete and honest answer. Offer `dev:findings` to **generate** the
 evidence, then come back. **Manufacturing a roadmap to fill the silence is the failure this phase
 exists to prevent** — and unlike an invented backlog item, an invented *theme* shapes months of
 work before anyone notices it rested on nothing.
@@ -165,7 +164,7 @@ handed down. This is `dev:board` 6b's rule applied at theme scale.
 **Three to five themes, not twelve.** A roadmap nobody can hold in their head is a backlog with
 headings.
 
-**`not now:` earns its place.** It is the same section as `dev:create-epic`'s `## Out of scope`, at
+**`not now:` earns its place.** It is the same section as `dev:create epic`'s `## Out of scope`, at
 one level up, and for the same reason: a theme without a stated boundary grows one epic at a time
 and nobody can point at when it happened.
 
@@ -207,7 +206,7 @@ resolves to ONE of these, in this order — and the first match wins:**
 |---|---|
 | **one existing open issue** | **no new issue.** Assign that issue to the milestone and comment the theme's `because` on it |
 | an existing open **umbrella / epic** that already covers it | attach the pieces to that umbrella as sub-issues; assign the umbrella to the milestone |
-| **two or more** items no single open issue covers | a new parent via `dev:create-epic`, with every existing issue among the items attached as a sub-issue |
+| **two or more** items no single open issue covers | a new parent via `dev:create epic`, with every existing issue among the items attached as a sub-issue |
 
 Sub-issues attach by the internal id, not the number:
 `gh api -X POST repos/<o>/<r>/issues/<parent>/sub_issues -F sub_issue_id=$(gh api repos/<o>/<r>/issues/<child> --jq .id)`.
@@ -222,11 +221,11 @@ duplicates on 2026-09-18.
 typically a survey's filed bugs — join that milestone the same way. Name each one in the confirmation
 (Phase 5) so it is accepted with the theme, not slipped in.
 
-Then, per NEW epic in the theme (the third row above), hand to **`dev:create-epic`** — do not hand-roll the body. That door
+Then, per NEW epic in the theme (the third row above), hand to **`dev:create epic`** — do not hand-roll the body. That door
 owns the template (`## Goal`, `## Why now`, `## In scope`, `## Out of scope`, `## Done when`) and
 its guards. Assign each epic to the milestone as it is created.
 
-**PARENTS ONLY. No slices, not even as `- [ ]` lines.** `dev:create-epic` states why: cut here they
+**PARENTS ONLY. No slices, not even as `- [ ]` lines.** `dev:create epic` states why: cut here they
 would be *imagined from a description*, and a wrong slice boundary is expensive because each slice
 becomes a branch, a PR and a promotion. Phase 5 of the pipeline cuts them on the first `/dev #E`,
 after context load, stack discovery and investigation have run.
@@ -271,7 +270,7 @@ make worse, and a run that opened 13 parents to plan 9 existing issues must say 
 - **Never file a parent for work one open issue already describes** — adopt it (Phase 6). Never a
   one-child parent.
 - **Never run `dev:findings` without asking** — alert on a stale survey, then wait.
-- **Never file slices or child issues** — `dev:create-epic`'s rule, and Phase 5 of the pipeline owns
+- **Never file slices or child issues** — `dev:create epic`'s rule, and Phase 5 of the pipeline owns
   decomposition.
 - **Never write without an explicit yes per theme** (Phase 5). Batching is not consent.
 - **Never re-propose a `roadmap-declined` theme.** A decision is not a gap.

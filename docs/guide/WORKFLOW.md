@@ -29,7 +29,7 @@ The pipeline takes a task through investigation, planning, implementation, verif
 | 15 | Review cycle | Address feedback and return to Phase 14. |
 | 16 | Production | Check secrets and migrations before an approved promotion. |
 
-Phase 0 is invoked through filing commands, outside a full `/dev` run. Issues filed by `dev:findings` or `dev:ideation` supply earlier evidence, but Phase 4 still performs investigation layers 3–5.
+Phase 0 is invoked through filing commands, outside a full `/dev` run. Issues filed by `dev:findings` supply earlier evidence, but Phase 4 still performs investigation layers 3–5.
 
 ## Decision points
 
@@ -71,7 +71,7 @@ These notes preserve the previous guide's dated validation history. They describ
 Honest, as of 2026-08-04:
 
 - **Epic support is new and unexercised (2026-08-04).** The design: file the parent with
-  `/dev:create-epic`, split it at Phase 5 into real sub-issues, run `/dev #child` per slice — the
+  `/dev:create epic`, split it at Phase 5 into real sub-issues, run `/dev #child` per slice — the
   pipeline stays task-shaped and the sub-issue list is the queue. Never run end to end.
 - **Rollback workflow implemented (`/dev:rollback`).** Answers *"prod is broken, now what."*
   Implements the 2026-08-08 design separating code from schema: Phase 16 applies schema BEFORE code,
@@ -96,9 +96,9 @@ Honest, as of 2026-08-04:
 - **The gate log has a mechanism but no data.** `## PIPELINE`'s `Gates:` line was added 2026-08-04
   to fix this; until ~20 PRs carry it, pruning is still guesswork. This buys visibility, not
   enforcement — see the self-reporting limit in the last bullet.
-- **`dev:pre-prod`, `dev:review`, `dev:prod` — and where they CAN be exercised.** As of 2026-08-05
+- **`dev:pre-prod`, `dev:code-review #N` (Phase 15), `dev:prod` — and where they CAN be exercised.** As of 2026-08-05
   `dev:pre-prod` has run end to end once, on a two-stage repo: branch → PR → gates → merge to the
-  pre-prod branch. `dev:review` and the `pre-prod → prod` half of `dev:prod` still never have.
+  pre-prod branch. Phase 15 and the `pre-prod → prod` half of `dev:prod` still never have.
   **They cannot be proven in this repo, by construction, and running them here is not a gap to
   close — it is a category error.** This repo is single-stage: `entry.md` resolves pre prod and prod
   both to `main`, so Phase 16 correctly skips itself, and there is no feature branch to PR because
@@ -106,13 +106,11 @@ Honest, as of 2026-08-04:
   here). Proving them needs a repo with a real `staging` → `prod` split **and** something worth
   promoting. Until that happens the honest status is *unexercised*, not *broken* — and an
   `/dev:prod` here reporting "single-stage, nothing to promote" is the skill working, not failing.
-- **Phase Compliance Auditor implemented (`/dev:audit`).** Solves the self-reporting gap where an agent
-  claims phases in `## PIPELINE` but silently bypasses them or leaves skips unrecorded. Mechanically cross-references
-  claimed phases against tool-call and repository evidence, detects hidden skips and bare skips, and appends
-  a `## COMPLIANCE` audit report to the PR body.
+- **The Phase Compliance Auditor (`/dev:audit`) was removed on 2026-12-07** (ADR 0064). A run that
+  skips a phase and omits it from `Skipped:` is again caught only by review.
 - **Enforcement is part mechanical as of 2026-08-05.** ~5 of 17 phases produce a durable artifact;
   the rest depend on the reader complying, and `## PIPELINE` / `## DOCS` are self-reported — a run
-  that skips a phase *and* omits it from `Skipped:` is now caught mechanically by `/dev:audit`. Four hooks in `hooks/` now
+  that skips a phase *and* omits it from `Skipped:` is not caught mechanically. Four hooks in `hooks/` now
   make Phases 1, 3, 12, 14 and 16 — plus Phase 11's teardown rule, though not its checklist —
   mechanical **where they touch a tool call**. That qualifier is the whole limit: a hook checks
   presence of state at a tool boundary, so Phases 4–8 are unreachable by construction, on the same

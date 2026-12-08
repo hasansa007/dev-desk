@@ -62,7 +62,7 @@ so it is defined once there and never duplicated here.
 |---|---|
 | **Nothing at all** | **Entry 0 — Orient**: detect where this repo actually is, then offer the two or three doors that fit it |
 | `#N`, `github.com/.../issues/N`, GitHub issue URL | **GitHub** flow |
-| A bare family name — `run`, `prod`, `pre-prod`, `rollback`, `audit`, `verify`, `docs`, `review`, `comment-budget`, `trim`, `board`, `issues`, `findings`, `ideation`, `roadmap`, `insights`, `code-review`, `arch`, `ui` | **Confirm the handoff** — see the guard below |
+| A bare family name — `run`, `prod`, `pre-prod`, `rollback`, `verify`, `docs`, `comment-budget`, `trim`, `board`, `issues`, `create`, `findings`, `roadmap`, `code-review`, `arch`, `ui` | **Confirm the handoff** — see the guard below |
 | Any other free text | **Generic** flow |
 
 ### The empty-input row is a guard, not a convenience
@@ -88,7 +88,7 @@ never a branch — and picks the destination from what is actually there.
 
 ## Entry 0 — Orient (bare `/dev` only)
 
-**One detection pass, then two or three offers. Never a list of twenty-one doors.**
+**One detection pass, then two or three offers. Never a list of fifteen doors.**
 
 ```bash
 git rev-parse --show-toplevel                      # a repo at all?
@@ -116,7 +116,7 @@ Then match the FIRST situation that applies:
 |---|---|---|
 | **1 · Work in flight** | `.dev/<branch>.json` exists, or a branch carries commits not in the base | **Resume it.** Name the branch, the phase it reached, and what comes next. `/dev --continue`, or the door for that phase. For a `docs/backlog/` task, check the entry's `branch:` against the branch found first — missing or mismatched is a finding named in the offer, written once the resume is accepted |
 | **2 · The board has work** | tracker reachable and has open issues | `dev:board` — the board, then pick one |
-| **3 · Code, but an empty tracker** | commits exist, tracker reachable and empty | `dev:findings` (what is wrong) · `dev:ideation` (what is worth doing) · `dev:roadmap` (group it into milestones) |
+| **3 · Code, but an empty tracker** | commits exist, tracker reachable and empty | `dev:findings` (what is wrong, outdated or untested) · `dev:roadmap` (group it into milestones) |
 | **4 · A fresh or empty project** | no commits, or no remote, or `gh` not authenticated | Say exactly what is missing and how to fix it, then offer `/dev <description>` to build the first thing |
 
 **Rules this inherits and must not lose:**
@@ -138,7 +138,7 @@ a **feature name**: `/dev run` would branch `feature/run` and start building a f
 
 Before routing to Generic, STOP if the argument is:
 
-- **a family name** — `run`, `prod`, `pre-prod`, `rollback`, `audit`, `verify`, `docs`, `review`, `comment-budget`, `board`, `findings`, `ideation`, `roadmap`, `insights`, `code-review`, `arch`, with or without the
+- **a family name** — `run`, `prod`, `pre-prod`, `rollback`, `verify`, `docs`, `comment-budget`, `board`, `create`, `findings`, `roadmap`, `code-review`, `arch`, with or without the
   `dev-` prefix. Name the sibling it maps to and confirm:
   *"`/dev run` isn't a subcommand — did you mean `/dev:launch`?"*
 - **a RENAMED family name.** `trim` is still the advertised trigger (*"trim the comments"*) after the
@@ -150,8 +150,7 @@ Before routing to Generic, STOP if the argument is:
   *"`/dev issues` isn't a subcommand — did you mean `/dev:board`?"*
 - **a RETIRED family name.** `ui` was retired on 2026-09-11, and "open the ui" is still how anyone
   would ask, so `/dev ui` must answer rather than fall through:
-  *"`/dev:ui` was retired on 2026-09-11 — Dev Desk (`apps/desk/`) shows the board and roadmap; card
-  moves are `/dev:board`."* A retired name dropped from this guard becomes a feature title, exactly
+  *"`/dev:ui` was retired on 2026-09-11 — card moves and the board are `/dev:board`."* A retired name dropped from this guard becomes a feature title, exactly
   as a renamed one does.
 - **a single word with no verb and no object** (`deploy`, `test`, `fix`). Far likelier a mistyped
   command than a feature brief.
@@ -203,26 +202,21 @@ directly when the work already exists and only that phase is needed:
 
 | Skill | Phase | Input | Use when |
 |---|---|---|---|
-| `dev:create-bug` | 0 | a description | "file this bug" — creates the issue, does not fix it |
-| `dev:create-issue` | 0 | a description | "capture this feature/task" |
-| `dev:create-epic` | 0 | a description | "this is a big one" — files the PARENT only |
+| `dev:create` | 0 | a description | "file this" — feature, bug or epic (parent only); creates the issue, does not fix it |
 | `dev:verify` | 11 | a branch | "does this branch actually work?" |
 | `dev:docs` | 12 | a diff | "are the ADRs and docs current?" |
 | `dev:code-review` | 13 | a branch | "review this before it becomes a PR" — verified findings, spec compliance, security |
 | `dev:pre-prod` | 14 | a branch | "PR and merge this to pre prod" |
-| `dev:review` | 15 ↺ | a PR number | "changes requested" — loops back to 14 |
+| `dev:code-review #N` | 15 ↺ | a PR number | "changes requested" — loops back to 14 |
 | `dev:prod` | 16 | pre-prod + prod branches | "promote to production" |
 | `dev:rollback` | 16 ↺ | a broken commit or release | "rollback production" — classifies change, proposes recovery, pauses for approval |
-| `dev:audit` | — | a branch or PR | "did we actually run all phases?" — checks the PR's `## PIPELINE` claims against real evidence, appends `## COMPLIANCE` |
 | `dev:launch` | — | a project to launch | "run the app" — a TOOL, not a phase |
 | `dev:launch-kill` | — | a project to stop | "kill the dev server", "free the port" — `launch` inverted |
 | `dev:shots` | — | a running app | "screenshot the app", "app store screenshots" — capture, iOS/Android/web |
 | `dev:comment-budget` | — | a repo or a path | "trim the comments" — existing code to the doc budget; reports unless `--apply` |
 | `dev:arch` | — | a system to draw | "draw the architecture", "map this system" — verifiable diagram; renders via Archify |
-| `dev:findings` | — | an existing app | "what's wrong with this app" — defects + architectural drift, files the confirmed |
-| `dev:ideation` | — | an existing app | "what could we improve" — perf/security/quality opportunities, files the confirmed |
+| `dev:findings` | — | an existing app | "what's wrong with this app" — the hunter: bugs, outdated APIs, weak tests, architectural drift; files the confirmed |
 | `dev:roadmap` | — | the repo's own evidence | "what should we build next" — themes → milestones + epic parents; **makes the QUEUE exist** |
-| `dev:insights` | — | a question | "how does this work?" — cited answer, routes to the owning door, folds durable findings into `PROJECT_MAP.md` |
 | `dev:board` | — | the repo's tracker | "what should I work on?" — the board, plus bounded card writes; bare `/dev` offers it when the tracker has work |
 
 They all read the same `shared/pipeline.md`; none of them copies it. **Phases 1–8 have no sibling on

@@ -1,7 +1,7 @@
 # Duplicates — the one rule every filing door applies before it files
 
-Read by `dev:create-issue` / `create-bug` / `create-epic` (Phase 0), `dev:findings` (Phase 9),
-`dev:roadmap` (Phase 6), and stated for the developer in Dev Desk's Add Task (ADR 0045). **One copy**:
+Read by `dev:create` (Phase 0), `dev:findings` (Phase 9), and
+`dev:roadmap` (Phase 6). **One copy**:
 a door that needs a variation adds it at its own point of use and cites this file, never restates it.
 
 **Why it exists.** Issue numbers only grow; the open count is what a filing door can make worse. On

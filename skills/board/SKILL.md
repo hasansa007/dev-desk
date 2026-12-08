@@ -41,7 +41,7 @@ is absent, do Phases 3–5 by hand from the prose below** — the CLI is optiona
 work without it. Never report a number the CLI gave you as if you had checked it, and never skip a
 rule below because you assume the CLI applied it.
 
-Without `--milestone` the CLI resolves the active milestone by `dev:roadmap`'s rule — the top of Dev Desk's
+Without `--milestone` the CLI resolves the active milestone by `dev:roadmap`'s rule — the top of the stored
 Plan order (`.devdesk/plan.json`) first, then the nearest due date, then the oldest — and returns it
 as `active_milestone`, with the reason in `active_why`. Pass the flag only to override that choice.
 
@@ -313,7 +313,7 @@ So:
 
 ### 7.3 — Closing what finished
 
-**Nothing else in this family closes an epic parent.** `dev:create-epic` writes a `## Done when`
+**Nothing else in this family closes an epic parent.** `dev:create epic` writes a `## Done when`
 described as *"observable, epic-level — true only when every child is closed"* — the epic states its
 own completion condition and no door evaluates it. Phase 14 writes `Closes #N` for the **child**;
 the parent stays open forever, and the board degrades as it gets more use.
@@ -332,7 +332,7 @@ This door already computes the number, so it does the check:
 ## Never
 
 - **Never cut a branch and never start work.** Naming a card hands to `/dev #N`.
-- **Never file an issue** — that is `/dev:create-bug` / `create-issue` / `create-epic`.
+- **Never file an issue** — that is `/dev:create`.
 - **Never write without naming `owner/repo#N` first** (Phase 2).
 - **Never delete a branch.** Phase 7 writes to issues, not to refs — ORPHANED is a report.
 - **Never offer an epic parent with open children as startable** (4.1).

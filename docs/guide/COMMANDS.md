@@ -17,24 +17,18 @@ Installed as a plugin, every door is namespaced — the root door is `/dev:dev`,
 | --- | --- |
 | `/dev` | Orient: detect where the repo is and offer the two or three doors that fit. Read-only. |
 | `/dev <issue or description>` | Start the full development workflow. |
-| `/dev:create-issue` | File a work item for later. |
-| `/dev:create-bug` | File a bug report without implementing the fix. |
-| `/dev:create-epic` | File a parent epic; split it during planning. |
+| `/dev:create` | File a feature, a bug or a parent epic for later, without implementing it. |
 | `/dev:board` | Show current work, the queue, next tasks and statistics; move, cancel or delete a card. |
-| `/dev:findings` | Inspect an app for defects and architectural drift; file the confirmed. |
-| `/dev:ideation` | Inspect an app for performance, security and quality opportunities; file the confirmed. |
+| `/dev:findings` | Hunt an app for bugs, outdated APIs, weak tests and architectural drift; file the confirmed. |
 | `/dev:roadmap` | Propose themes from the repo's own evidence; write milestones and epic parents. |
-| `/dev:insights` | Answer a question about the codebase with citations; keep what lasts in `PROJECT_MAP.md`. |
 
 ```text
 /dev
 /dev:board
 /dev #496
-/dev:create-bug the course list loses its scroll position
+/dev:create bug the course list loses its scroll position
 /dev:findings
-/dev:ideation
 /dev:roadmap
-/dev:insights
 ```
 
 Bare `/dev` **orients**: one detection pass over the repo, then the two or three doors that fit it —
@@ -56,22 +50,19 @@ replace runtime verification.
 | `/dev:docs` | A diff | Documentation and decision checks; PR `## DOCS` content |
 | `/dev:code-review` | A branch | Verified review findings, spec-compliance, consistency and security passes; Phase 13's gate |
 | `/dev:pre-prod` | A branch ready for delivery | PR preparation, review gates, and an approved merge |
-| `/dev:review` | A PR with feedback | Addressed feedback and a return to the merge stage |
+| `/dev:code-review #N` | A PR with feedback | Addressed feedback and a return to the merge stage |
 | `/dev:prod` | Verified pre-production work | Production checks and an approved promotion |
 | `/dev:rollback` | A broken production release | Change classification, safe revert with dual-branch sync, and audit trail |
-| `/dev:audit` | A branch or PR | Mechanical phase compliance audit against execution evidence |
 
 ```text
 /dev:verify
 /dev:docs
 /dev:code-review
 /dev:pre-prod
-/dev:review https://github.com/you/repo/pull/123
+/dev:code-review https://github.com/you/repo/pull/123
 /dev:prod
 /dev:rollback
 /dev:rollback <sha>
-/dev:audit
-/dev:audit <pr-number>
 ```
 
 These commands let you resume from durable work across sessions. A full `/dev` run already includes
@@ -81,11 +72,9 @@ documentation checks; merges and production promotion require approval.
 `/dev:rollback` classifies the broken promotion (code-only vs migration), proposes a safe revert with
 dual-branch sync, and pauses for human approval before executing.
 
-`/dev:audit` mechanically cross-references reported `## PIPELINE` claims against tool-call and
-repository evidence, detects hidden skips, and appends a `## COMPLIANCE` report.
-
 `/dev:code-review` is Phase 13. It uses the separate `code-review` integration as its engine and adds
-the spec-compliance and security passes around it.
+the spec-compliance and security passes around it. Given an open PR with human review comments, it
+runs Phase 15 instead: address each comment, push, and return to the merge gates.
 
 ## App and maintenance tools
 

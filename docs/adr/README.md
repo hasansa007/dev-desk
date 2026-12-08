@@ -12,6 +12,9 @@ never guessed. A landed ADR's `## Decision` is never edited — it is superseded
 Owned by `dev:docs`, which requires one for any diff carrying a decision with a rejected
 alternative. See [0001](0001-adrs-live-in-docs-adr.md) for the convention itself.
 
+**To read what is in force, read [`../DECISIONS.md`](../DECISIONS.md)** — one line per decision. This
+directory is the archive behind it.
+
 | # | Decision | Status |
 |---|---|---|
 | [0001](0001-adrs-live-in-docs-adr.md) | ADRs live in `docs/adr/`, numbered, superseded rather than edited | Accepted |
@@ -77,3 +80,4 @@ alternative. See [0001](0001-adrs-live-in-docs-adr.md) for the convention itself
 | [0061](0061-a-live-dev-run-is-in-progress-until-its-first-checkpoint.md) | A live `/dev` run is In progress until its first checkpoint, and Start names the checkpoint command | Accepted |
 | [0062](0062-auto-presses-start-and-starts-local-cards.md) | Auto presses the card's own Start, and starts local cards | Accepted |
 | [0063](0063-quit-is-the-only-way-out-and-it-keeps-what-was-running.md) | Quit is the only way out, it asks, and it keeps what was running to resume | Accepted |
+| [0064](0064-dev-desk-is-a-plugin-and-the-mac-app-is-removed.md) | Dev Desk is a Claude Code plugin; the Mac app is removed, and 21 doors become 15 | Accepted |

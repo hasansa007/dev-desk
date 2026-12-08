@@ -1,8 +1,8 @@
 ---
 name: arch
 description: >
-  Draws a VERIFIABLE diagram of a system — architecture, data flow, or the sequence of one
-  flow — where every node points at real code at a real commit, and hands back one
+  Draws a VERIFIABLE diagram of a system — its data flow, or, when the app has a visual side, a
+  map of its screens (ui) — where every node points at real code at a real commit, and hands back one
   self-contained HTML file whose viewer can export PNG/SVG.
   Renders through Archify (https://github.com/tt-a1i/archify): this skill authors typed JSON IR,
   Archify compiles and validates it deterministically. The validator checks that a diagram is
@@ -11,7 +11,7 @@ description: >
   checked.
   Declines to draw a target too small to need a diagram.
   Trigger on: "draw the architecture", "map this system", "diagram the pipeline", "show me how
-  this fits together", "architecture diagram", "sequence diagram", "data flow diagram",
+  this fits together", "data flow diagram", "map the screens", "ui map", "architecture diagram",
   "visualize the codebase", "make a diagram for the deck".
 allowed-tools: [node, npx, git, rg, curl, unzip]
 ---
@@ -55,7 +55,7 @@ remote, draw the two unevidenced types; for `architecture`, ask for the remote r
 | Token | Meaning | Default |
 |---|---|---|
 | A target (`the build pipeline`, `web/app/lib`, a description) | what to draw | required |
-| `architecture` · `dataflow` · `sequence` | force the type | pick it from Phase 4's table |
+| `dataflow` · `ui` · `architecture` | force the type | `dataflow`; `ui` only when the repo has screens; `architecture` only when asked by name |
 | `--showcase` | pass `--quality showcase` to `validate` and `deliver` | `--quality standard` |
 | `--open` | pass `--open` to `deliver` | off |
 | `--out <path>` | where the HTML lands | `docs/arch/<name>.html` in the invoked repo |
@@ -63,10 +63,9 @@ remote, draw the two unevidenced types; for `architecture`, ask for the remote r
 
 **The artifact lands in the repo it was drawn from, next to its IR — every type, not only
 `architecture`.** Write BOTH `docs/arch/<name>.<type>.json` and `docs/arch/<name>.html`, where `<type>`
-is the diagram's own type: `.architecture.json`, `.dataflow.json` or `.sequence.json`. **Never land an artifact without its IR** — the JSON is what `dev:docs`
+is the diagram's own type: `.architecture.json` or `.dataflow.json` (a `ui` map is a `.dataflow.json`). **Never land an artifact without its IR** — the JSON is what `dev:docs`
 re-validates later, and an HTML with no IR beside it cannot be checked by anything. The type-suffixed
-name is what lets a reader — and Dev Desk's Diagrams screen, which lists `docs/arch/` and takes each
-file's kind from its sidecar — tell which type a file is, and it keeps the two unevidenced IRs out of
+name is what lets a reader tell which type a file is, and it keeps the unevidenced IRs out of
 `dev:docs`'s `docs/arch/*.architecture.json` staleness glob, which would have nothing to re-check in them.
 
 **For `architecture` this is safe because the pins are re-checkable.** An evidenced architecture
@@ -92,27 +91,19 @@ because the artifact says, in its own cards, that it was never checked — see b
 - **the target is not the invoked repo.** `docs/arch/` means *this* repo's `docs/arch/`; a diagram of
   another checkout does not land here. Draw it to `$SCRATCH` and say so
 
-**The two unevidenced types are NOT a scratch trigger.** `dataflow` and `sequence` land in
+**The unevidenced types are NOT a scratch trigger.** `dataflow` and `ui` land in
 `docs/arch/` exactly as `architecture` does. Nothing can re-check them, so the
 caveat travels WITH the artifact instead of being enforced by hiding it: the diagram must carry a
 visible "unevidenced" statement in its own cards — `meta`/card text in the IR, so the rendered viewer
-shows it — and the handoff must repeat it (Phase 5). Hiding them was tried and it produced nothing:
-Dev Desk reads diagrams only from `docs/arch/`, so a `dataflow` written to `$SCRATCH` was a diagram the
-Diagrams screen reported as never drawn, on every retry (ADR 0033).
+shows it — and the handoff must repeat it (Phase 5). Hiding them was tried and it produced nothing: a reader of `docs/arch/` reported a `dataflow`
+written to `$SCRATCH` as never drawn, on every retry (ADR 0033).
 
-**Runs from Dev Desk** — a prompt that says it was started from the Diagrams screen. No target means
-the whole project; do **not** cut a branch or stash — write only the new `docs/arch/<name>.*` files on
-the current branch and leave every other change untouched. The screen picks the file up as it lands.
-When the prompt names the files (`Name the files docs/arch/<stem>.html …`), use exactly that stem: a
-flow's sequence is `<repo>-sequence-<flow>`, and the name is how the screen puts the drawing back on its
-flow's row. **Name the flows.** An `architecture` or `dataflow` drawing lists the project's flows as its
-`meta.views`, labelled the way a user would say them (*Build a course*, *Pay for a build*) — the Diagrams
-screen offers exactly those as Sequence's flows, beside the flows the last `dev:findings` hunt read.
-**Read `docs/flows.md` first when the repo has one** — the project's own flow list (ADR 0047): one bullet per
-flow, `- <Name> — also: <other names>`. Use its names for `meta.views` and for a sequence's title, never a new
+**Name the flows.** A `dataflow` drawing lists the project's flows as its `meta.views`, labelled the
+way a user would say them (*Build a course*, *Pay for a build*). **Read `docs/flows.md` first when the repo has one** — the project's own flow list (ADR 0047): one bullet per
+flow, `- <Name> — also: <other names>`. Use its names for `meta.views` and for a `ui` map's screens, never a new
 wording for a flow it already lists. A flow you name that is not on it: add a bullet. A view you would have
-called something else: add that word to the flow's `also:` rather than renaming it. The Diagrams screen folds
-every `also:` name into its flow's row, so the list is what keeps one flow from showing up three times.
+called something else: add that word to the flow's `also:` rather than renaming it. The list is what keeps
+one flow from showing up under three names.
 
 ## Phase 2 — Resolve the renderer
 
@@ -184,14 +175,12 @@ cannot converge.
 
 | Type | Answers |
 |---|---|
-| architecture | what exists, who owns it, how it connects |
-| dataflow | sources, transforms, stores, boundaries |
-| sequence | one flow over time — name the flow |
+| dataflow | sources, transforms, stores, boundaries — **the default** |
+| ui | the app's screens and how a user moves between them — only when the repo has a visual side (views, pages, routes, storyboards). Rendered as a `dataflow` IR: one node per screen, one edge per navigation, named `<repo>-ui.dataflow.json` |
+| architecture | what exists, who owns it, how it connects — **only when asked for by name**; it is the one type whose pins can be re-checked |
 
-**`workflow` and `lifecycle` are not drawn** (ADR 0047, 2026-09-19). Workflow repeated a sequence with
-lanes, and a lifecycle only means something for one named subject, which a sequence of that subject's
-flow shows better. Archify still renders both; this door does not offer them. Asked for one, draw the
-sequence of the flow it names, and say that is what you did.
+**`sequence` is no longer drawn** (2026-12-07, ADR 0064), and neither are `workflow` and `lifecycle`
+(ADR 0047). Asked for one, draw the `dataflow` of the flow it names, and say that is what you did.
 
 Then read the real code. Every node and every edge comes from something you have opened — the
 stage list from the orchestrator, the model from the config, the lane from the queue table. A node
@@ -208,7 +197,7 @@ scoped to what can be proven, and stated out loud where it cannot.
   relative POSIX paths, optional line ranges), pinned through `meta.repository` to one **full
   40-character SHA**, never a branch. A component that cannot be evidenced is **refused, not
   drawn** — say which one and why. Validate and deliver with `--repo-root`, or nothing is checked.
-- **`dataflow` · `sequence` — evidence is UNAVAILABLE.** Draw them, land
+- **`dataflow` · `ui` — evidence is UNAVAILABLE.** Draw them, land
   them in `docs/arch/` like any other type, and **label them unevidenced twice**: in the artifact's
   own cards — `meta`/card text in the IR stating that the diagram was drawn from reading the code,
   not proven against a commit — and again in the handoff. The label in the cards is what stands
@@ -358,11 +347,10 @@ So close by naming the decision (`entry.md` → *Never end silently*):
 
 Report the path the files actually took: `docs/arch/` in the invoked repo by default, or the
 `$SCRATCH` path and which Phase 1 trigger sent it there. Say the commit, and say what is **not**
-proven: an architecture diagram carries evidence; for the other two types say *unevidenced* here, as
+proven: an architecture diagram carries evidence; for `dataflow` and `ui` say *unevidenced* here, as
 the artifact's own cards already do — they carry only that label and your word.
 
-**Never open the delivered HTML** — no `open <file>`, no `--open`. Dev Desk moves to its Diagrams tab
-and renders the file inline the moment this run ends; a browser window on top of that is noise.
+**Open the delivered HTML only when asked** — `--open`, or the developer says so.
 
 ## Undated, therefore unproven
 
