@@ -195,6 +195,10 @@ Applied ON TOP of the pipeline's Phase 14 when the source is a GitHub issue:
 
 ---
 
+## Where you are — every stop
+
+Whenever this run stops — at a gate, after a phase, or early — print the flow strip (`~/.claude/.dev-root/shared/flow.md`), with `#N plan`/`build` and the gates marked from `dev state read`, before the ask.
+
 ## The `dev-*` family
 
 `dev` is the full run. Each sibling is a door into the same pipeline at a later floor — use one

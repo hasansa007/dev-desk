@@ -264,6 +264,10 @@ make worse, and a run that opened 13 parents to plan 9 existing issues must say 
 **End by asking, never by listing** — `dev:board` Phase 6's rule. Naming an epic hands to
 `/dev #E`, which decomposes it at Phase 5. This door does not start work.
 
+## End with the flow strip
+
+Every invocation ends by printing the flow strip (`~/.claude/.dev-root/shared/flow.md`): the steps done marked from evidence, where the developer is (`roadmap`), and the next step. It comes before the closing ask.
+
 ## Never
 
 - **Never invent a theme.** Every one traces to Phase 3 evidence, printed with its source.

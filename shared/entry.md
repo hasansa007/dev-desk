@@ -337,7 +337,8 @@ say "run Phase 13", so run `dev:code-review`.
 **Applies to every entry point, including a full `dev` run that stops early.** Entering at Phase 11
 means the developer is standing in the MIDDLE of a pipeline when your phase finishes, not at the end
 of one. So close every invocation by naming **the next phase, what it would do, and where it ends**
-— then ask:
+— **after printing the flow strip** (`~/.claude/.dev-root/shared/flow.md`: done steps marked, where
+you are, what is next), then ask:
 
 > "Phase 12 clean. Next is Phase 13 (`dev:code-review`) on the same diff, then Phase 14 opens the PR
 > and merges to `staging`. Continue?"

@@ -41,6 +41,10 @@ the line it replaces is edited in the same commit.
 - Without a tracker, work is recorded in `docs/backlog/`, and promoted on request. Its Done comes from its own file; it records its branch. — [0027](adr/0027-work-without-a-tracker-is-recorded-locally-and-promoted-on-request.md), [0037](adr/0037-a-local-card-carries-its-own-done.md), [0045](adr/0045-add-task-files-where-the-tracker-is-checks-for-duplicates-and-can-start.md)
 - The active milestone is the top of the Plan order (`.devdesk/plan.json`), else the nearest due date. — [0046](adr/0046-one-task-model-three-views-findings-keeps-its-name.md)
 
+## The flow
+
+- Every door ends with one strip — findings › roadmap › board › #N plan › build › verify › docs › review › pre-prod › prod — with the steps done marked from evidence, where the developer is, and the next step (`shared/flow.md`). rejected: a `dev where` command (the developer would have to remember to run it, and that is the problem) · drawing the full diagram every time (too long to read on every door)
+
 ## Findings, the hunter
 
 - `/dev:findings` hunts through four lenses: bugs, outdated APIs, weak tests, architecture. — [0064](adr/0064-dev-desk-is-a-plugin-and-the-mac-app-is-removed.md), [0042](adr/0042-survey-is-renamed-findings-in-the-app-the-door-and-the-folder.md)

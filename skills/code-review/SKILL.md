@@ -228,6 +228,10 @@ that no PR targets — the report would otherwise live only in the chat. Offer t
 do **not** offer Phase 14: there is nothing to open. Observed 2026-09-30: a review of an
 already-merged range was asked *"where have you documented that"*, and the answer was nowhere.
 
+## End with the flow strip
+
+Every invocation ends by printing the flow strip (`~/.claude/.dev-root/shared/flow.md`): the steps done marked from evidence, where the developer is (`review`), and the next step. It comes before the closing ask.
+
 ## Never
 
 - **Never chain into Phase 14.** Opening a PR is a decision; `shared/entry.md` forbids chaining into

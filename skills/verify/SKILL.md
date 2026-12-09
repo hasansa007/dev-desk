@@ -70,6 +70,8 @@ decisions — Phase 14 merges, and nothing auto-runs a merge.
 
 ## Next — ask, never stop flat
 
+**First, print the flow strip** (`~/.claude/.dev-root/shared/flow.md`): mark the steps done, show where the developer is and what is next, then give the ask below.
+
 Verification passing is not permission to merge. After the `dev:docs` chain, end by naming the rest
 and asking (`entry.md` → *Never end silently*):
 

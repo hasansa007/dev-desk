@@ -38,6 +38,8 @@ Never report the work as "shipped" or "live".
 
 ## Next — ask, never stop flat
 
+**First, print the flow strip** (`~/.claude/.dev-root/shared/flow.md`): mark the steps done, show where the developer is and what is next, then give the ask below.
+
 End by naming what remains and asking (`entry.md` → *Never end silently*):
 
 > "Merged to `<pre-prod branch>` — this is pre prod, not production. Phase 16 (`dev:prod`) promotes

@@ -46,6 +46,8 @@ edited.
 
 ## Next — ask, never stop flat
 
+**First, print the flow strip** (`~/.claude/.dev-root/shared/flow.md`): mark the steps done, show where the developer is and what is next, then give the ask below.
+
 Phase 16 is the last phase, which makes this the easiest place to stop flat — and the worst, because
 the tracker is now the only thing that still says the work is unfinished. End by offering the
 write-back (`entry.md` → *Never end silently*):

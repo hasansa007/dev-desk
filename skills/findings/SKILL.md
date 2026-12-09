@@ -735,6 +735,8 @@ Ask before filing anything (under `alert`). Then, for the confirmed set:
 
 ## Next — ask, never stop flat
 
+**First, print the flow strip** (`~/.claude/.dev-root/shared/flow.md`): mark the steps done, show where the developer is and what is next, then give the ask below.
+
 `shared/entry.md` → *Never end silently* applies here as to every sibling.
 
 Under `decide` or `skip` at every stop, end with the report's path and what it holds — never a question.

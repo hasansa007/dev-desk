@@ -329,6 +329,10 @@ This door already computes the number, so it does the check:
 > already allowed to write. `dev:pre-prod` carries a one-line nudge at last-sibling merge, which is
 > the moment it happens; this is the sweep that catches what the nudge missed.
 
+## End with the flow strip
+
+Every invocation ends by printing the flow strip (`~/.claude/.dev-root/shared/flow.md`): the steps done marked from evidence, where the developer is (`board`), and the next step. It comes before the closing ask.
+
 ## Never
 
 - **Never cut a branch and never start work.** Naming a card hands to `/dev #N`.
