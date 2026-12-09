@@ -46,6 +46,7 @@ the line it replaces is edited in the same commit.
 - It files tickets in groups and names the code they share. — [0040](adr/0040-a-survey-files-tickets-in-groups-and-names-the-code-they-share.md)
 - It is told its stops before it starts, and refuses past its agent limit. — [0043](adr/0043-a-findings-run-is-told-its-stops-before-it-starts.md)
 - Consistent is not correct: it can recommend a new owner for state. — [0057](adr/0057-consistent-is-not-correct-findings-can-recommend-a-new-owner.md)
+- It plans a fix for each confirmed finding, has a reviewer attack each plan and the lead review them as a set, and never writes the fix. — [0067](adr/0067-findings-plans-each-fix-and-has-the-plan-attacked.md)
 
 ## Diagrams
 

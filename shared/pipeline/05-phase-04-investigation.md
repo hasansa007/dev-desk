@@ -10,7 +10,8 @@ two checkers each tried to refute it against the code and could not. Start at la
 3–5 on that basis:** both verify against the CODE and never run the app, so a CONFIRMED finding is a
 twice-checked hypothesis, not a reproduction. Its report holds the `blocks:` set and the PLAUSIBLE
 siblings the issue does not — read it when present, and say so when it is not, since a repo may keep
-`docs/` untracked.
+`docs/` untracked. **A `proposed fix` block in `## Suspected` is a reviewed hypothesis, not an approved
+plan:** Phase 6 weighs it as one alternative and Phase 5 still asks the developer.
 
 Work the evidence layers in order; stop at the first layer that yields a confirmed root cause:
 

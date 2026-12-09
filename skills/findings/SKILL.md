@@ -3,8 +3,9 @@ name: findings
 description: >
   The HUNTER. Reads an EXISTING app's flows and reports what is wrong with it through four lenses —
   real bugs, outdated or deprecated APIs, weak or missing tests, and architectural drift between the
-  patterns actually in use — then files the confirmed ones. It suggests and never
-  implements: no fix, no refactor, no rewrite.
+  patterns actually in use — then plans a fix for each confirmed one, has a second agent attack
+  that plan against the code, and files them. It plans and never implements: no fix, no refactor,
+  no rewrite, no diff.
   Every finding is adversarially verified against the code before it can be filed, because a tracker
   full of plausible-but-wrong issues is worse than an empty one and `dev:board` will rank it either
   way. Unverified findings are held in the report with the reason, never filed.
@@ -12,9 +13,9 @@ description: >
   finder per flow, and shapes what it files so several issues can be started at once.
   Trigger on: "what's wrong with this app", "find the bugs in this codebase", "survey the code",
   "audit the architecture", "is this MVVM or clean", "the architecture is inconsistent",
-  "what should we fix", "review the whole app", "hunt for bugs", "what's outdated", "which tests
+  "what should we fix", "find the bugs and plan the fixes", "plan a fix for each", "review the whole app", "hunt for bugs", "what's outdated", "which tests
   are weak".
-allowed-tools: [git, gh, rg, grep, Read, Write, Agent]   # Read: every verdict is read-backed. Write: the report. Agent: one finder per flow.
+allowed-tools: [git, gh, rg, grep, Read, Write, Agent]   # Read: every verdict is read-backed. Write: the report. Agent: finders, checkers, planners, plan reviewers.
 ---
 
 # findings — read the app, report what is wrong, file the confirmed
@@ -23,8 +24,14 @@ A **tool**, not a phase, and it sits **upstream of Phase 0**. `dev:board` render
 nothing stocked it. Every door from Phase 0 on assumes you already know what is wrong — this is the
 one that finds out.
 
-**It suggests. It never implements.** No fix, no refactor, no rewrite, not even an obvious one.
-The output is a report and, on confirmation, issues. `/dev #N` does the work afterwards.
+**It plans. It never implements.** No fix, no refactor, no rewrite, not even an obvious one. Each
+confirmed finding gets a fix **plan** — files, change, proving test, risk — reviewed before anyone
+sees it (Phase 7c), never a diff. The output is a report and, on confirmation, issues. `/dev #N`
+does the work afterwards, starting from the plan rather than from nothing.
+
+**The main context is the lead.** It dispatches every subagent, owns the architecture pass (Phase 6),
+and reviews the plans as a set (7c) — the one place a plan that is right alone and wrong beside its
+neighbour can be seen.
 
 ## The four lenses
 
@@ -49,9 +56,10 @@ It replaced `dev:ideation` and `dev:insights` on 2026-12-07: one hunter instead 
 | `--bugs` | Phases 4 and 5 only — skip Phase 6 | both |
 | `--lens=bugs,api,tests,arch` | only these lenses (`--arch` and `--bugs` are shorthands) | all four |
 | `--plan=decide\|alert` | how the fan-out is approved (Phase 4) | `alert` |
+| `--no-plans` | skip Phase 7c — findings without fix plans, the old shape | plans on |
 | `--walkthrough=decide\|alert\|skip` | Phase 8 | `alert` |
 | `--file=decide\|alert\|skip` | Phase 9 | `alert` |
-| `--max-agents=<n>` | the most agents this run may start, finders and checkers together | none |
+| `--max-agents=<n>` | the most agents this run may start — finders, checkers, planners and plan reviewers together | none |
 
 ### The stops are chosen before the run starts (ADR 0043)
 
@@ -69,7 +77,7 @@ what each stop does. A run with no stop arguments asks at all three, exactly as 
 that asks anyway is a run that hangs in the background.
 
 **`--max-agents` is a wall, not a target.** Plan first (Phase 3 flows, Phase 4 finders, ~2 checkers per
-expected finding). If the plan exceeds it, **start nothing** and end with exactly one line, first:
+expected finding, ~2 more per expected entry for fix plans unless `--no-plans`). If the plan exceeds it, **start nothing** and end with exactly one line, first:
 
 ```
 Refused: the plan needs <n> agents and the limit is <max>. Narrow the scope (one flow, --bugs or --arch) or raise --max-agents.
@@ -77,7 +85,9 @@ Refused: the plan needs <n> agents and the limit is <max>. Narrow the scope (one
 
 A caller treats a run that ends with `Refused:` as failed, with that line. Never narrow silently to fit.
 If checkers alone would push a started run past the limit, stop spending, write the report with what
-was verified, and name what was left unverified — the limit still holds.
+was verified, and name what was left unverified — the limit still holds. Plans are spent last and
+cut first: past the wall, plan the entries in cost order and mark the rest `plan: not planned — agent
+limit`.
 
 **Every run is from scratch.** A report that is deleted, only in git history, or older than today is
 never evidence: every finding in this run is found and verified in this run. Earlier reports are read
@@ -195,7 +205,7 @@ the developer at `/tasks` when you declare the fan-out.
   never get better
 
 **Declare the fan-out before spending it** (Right-Size, `shared/pipeline.md`): *"18 flows → 18
-finders, then ~2 checkers per finding."* This is the family's largest fan-out — 60 routes is 60
+finders, then ~2 checkers per finding, then a planner and a reviewer per confirmed entry."* This is the family's largest fan-out — 60 routes is 60
 finders and can be 300 checkers. **What happens next is `--plan`:**
 
 - **`alert`** (the default) — ask *"Go, or narrow it?"* and wait. **Above 12 flows, propose a narrowing
@@ -421,7 +431,61 @@ Every entry carries `type:` — **Data flow** (state, threading, source of truth
 are wrong), **UI** (renders wrong over right data), **Architecture** (structure, no behaviour change) or
 **Tests** — and `id:`, the reference every `needs`, `shares`, `held` and group line uses.
 
-### 7c — Write the report
+### 7c — Plan each fix, and have the plan attacked
+
+**Skipped under `--no-plans`.** Runs on what 7a–7b shaped: **one planner per group** (it plans the
+group's tickets in group order, because a `needs` chain is one design) and **one per ungrouped
+CONFIRMED entry or confirmed drift move**. PLAUSIBLE and REFUTED are never planned — a plan for a bug
+that may not exist is a plan someone will execute.
+
+**The lead briefs each planner** with the entry (mechanism, `touches`, `needs`, `shares`, `held`),
+Phase 6's recommendation and its cost-of-doing-nothing, and the repo's ADRs that touch the fix site.
+A planner that does not know the target pattern plans the fix in the pattern that caused the bug.
+
+**Each planner opens the code and returns, per entry:**
+
+```
+approach: <one sentence — the change, in the codebase's own pattern>
+changes:  <File › code — what changes>   (one line each; names code, never shows it)
+test:     <the test that FAILS before the fix and passes after, and the assertion that makes it fail>
+risk:     <callers and flows the change reaches, and what could break there>
+rejected: <option — why it lost>   | alternatives considered: none — one correct form
+```
+
+`test:` is Phase 5's guard rule turned around: a test that would pass on today's code proves nothing
+about the fix. If the surface has no test harness, the line says so and names the manual check.
+
+**Each plan gets one reviewer, prompted to refute it**, who opens every file in `changes:` and the
+callers `risk:` names — never reasoning from the plan's own text. It answers:
+
+| Verdict | Means | Fate |
+|---|---|---|
+| **SOUND** | the change removes the mechanism, the test fails today, the risk list is complete | written as `plan:` |
+| **REWORK** | the approach holds; a change, caller or test is missing or wrong | back to the planner **once**, with the objection, then re-reviewed |
+| **UNSOUND** | the approach does not remove the mechanism, or breaks something the risk list missed | back **once** for a new approach; still unsound → held |
+
+A plan still not SOUND after its one round is written `plan: held — <the reviewer's objection>`. It is
+not softened into a SOUND one. One reviewer, not two as in Phase 5: a plan is not filed as a fact,
+`/dev #N` re-plans at Phases 5–7 anyway, and the lead's set review below is the second reader.
+
+**Then the lead reviews the plans as a set**, in the main context, against four questions:
+
+1. **Do two plans change the same code differently?** `shares … same code` says they meet; the plans
+   say whether they agree. Two incompatible edits to one function → REWORK the later one in `needs`
+   order, carrying the earlier plan as a constraint.
+2. **Does a plan contradict Phase 6 or an ADR?** A fix that adds a pattern Phase 6 recommends moving
+   away from, or reverses a recorded decision without saying so, is REWORK — or, if the plan is right
+   and the decision is stale, a line for `dev:docs`.
+3. **Does the order hold?** A plan that only works after another lands must say so in `needs:` — add
+   the edge, and re-run 7b's grouping test if it creates a chain.
+4. **Does a plan's fix site touch a held PLAUSIBLE case?** Name it on the plan's `risk:`.
+
+A set-review REWORK gets the same one round. **Record every lead change on the entry** as
+`lead: <what changed — why>`, so a reader can tell a reviewer's plan from the lead's correction.
+
+**Cost:** planners + reviewers + reworks go in `## COST` as their own rows, the same way finders do.
+
+### 7d — Write the report
 
 **Under a flag, the sections whose source phase was skipped are omitted, never left empty.**
 `--arch` skips Phases 4-5, so the report carries ARCHITECTURE only and Phase 9 files no bugs;
@@ -464,6 +528,9 @@ branch: group/<slug> · why: <needs chain | one flow across layers | drift epic>
   shares: <id> <File › code> — <different code, parallel | same code, after id>
   cases: <folded finding> · <folded finding>   (omit when one)
   held: <id> <case> — <high|low>: <what it breaks>
+  plan: <SOUND | held — objection | not planned — reason>   (omit under --no-plans)
+    approach: …   changes: …   test: …   risk: …   rejected: …
+    lead: <what the set review changed — why>   (omit when nothing)
 
 ## PLAUSIBLE (n)          ← held, not filed
 - <symptom> · why it could not be confirmed from the code
@@ -484,6 +551,11 @@ opened <n> · merged into existing <n> · placed in a milestone <n> · unplaced 
 Declared <shape>  ·  Actual <agents, wall, tokens, calls>  ·  Overrun <what and why, or none>
 <per-flow table: findings, duration, tokens, calls — FAILED rows included>
 ```
+
+**Under `--walkthrough=alert`, plans are not in the report yet.** The entry carries `plan: held for the
+walkthrough`, and Phase 8 writes each plan under its entry after the developer has answered —
+Phase 8's anchoring rule applies to a file on disk exactly as it does to the screen. Under `decide` or
+`skip`, plans are written here.
 
 **Every verified finding is an entry with an `id:`, and its fate is written in exactly one other place.**
 A finding that merges into an open issue keeps its entry under CONFIRMED (or the drift list) and gets one
@@ -515,6 +587,8 @@ Declared   6 finders + ~2 checkers per finding  (floor: 12 agents)
 Actual     6 finders + 14 checkers = 20 agents · 7m04s wall · 412k tokens · 231 tool calls
 Overrun    +2 agents — one flow returned 5 findings where the floor assumed 2
 
+Plans      5 planners + 5 reviewers + 2 reworks = 12 agents · 3 SOUND · 1 held · 1 lead rework
+
 Per flow          findings   duration   tokens   calls
   auth                   2      1m12s      38k      14
   checkout               0        52s      21k       9
@@ -534,8 +608,8 @@ Per flow          findings   duration   tokens   calls
 ## Phase 8 — Walk it through, one finding at a time (BEFORE the filing offer)
 
 **`--walkthrough`:** `alert` runs this phase as written. `skip` goes straight to Phase 9. `decide` asks
-nothing: for each confirmed entry, write your handling and its `alternatives considered` / `rejected:`
-line under the entry in the report, where the developer reads it later.
+nothing: each confirmed entry's 7c plan (or, under `--no-plans`, your handling) and its `alternatives
+considered` / `rejected:` line are under the entry in the report, where the developer reads it later.
 
 **The developer's stated purpose for this gate: build their own model of the system, not receive
 one.** A finding they can restate is worth more than three they approved. So this phase is not a
@@ -547,8 +621,9 @@ For each, in order:
    hint of direction. The moment a proposed answer is on screen, whatever they say next is a
    reaction to it rather than their own reasoning, and the gate has produced nothing.
 2. **Ask how they would handle it.** Wait for a real answer.
-3. **Then give yours, and diff the two explicitly** — name where they agree, where they differ, and
-   what each choice costs. If theirs is better, say so plainly and take it.
+3. **Then give yours — the reviewed plan from 7c, with its verdict — and diff the two explicitly:**
+   name where they agree, where they differ, and what each choice costs. If theirs is better, say so
+   plainly and take it. A `plan: held` is shown with its objection, not presented as an answer.
 4. **Print the alternatives line either way:**
    - `alternatives considered: none — one correct form` for a mechanical finding, or
    - `rejected: <option> — <why it lost>`, one line each, for a real fork.
@@ -556,14 +631,18 @@ For each, in order:
 **That line is the audit.** It is how the developer sees whether a decision was presented as
 mechanical when it was not — so it is printed even when it is empty, and *especially* then.
 
+**When the developer's answer changes the approach, the reviewed plan no longer stands.** Re-run 7c's
+reviewer once on the developer's approach before writing it, and record both: a developer's plan can
+miss a caller as easily as an agent's.
+
 **When the developer's answer replaces yours, the entry says so:** `decided by developer — replaces:
 <what you proposed>`. The report records whose design it is; a reader should never have to reconstruct
 from a transcript that the chosen approach was the developer's and the proposal was the one corrected.
 
 **A principle the developer states becomes a constraint for the rest of the run.** *"Views hold no
 state"*, *"data in, actions out"*, *"the cache is the only owner of images"* — list each one, verbatim,
-under a `constraints:` line at the top of the walkthrough, and **check every later proposal against the
-list before showing it**. A proposal that breaks one is not shown; fix it first. Observed 2026-09-30:
+under a `constraints:` line at the top of the walkthrough, and **check every later proposal — every
+remaining 7c plan included — against the list before showing it**. A proposal that breaks one is not shown; fix it first. Observed 2026-09-30:
 after the developer ruled out view-held state and view-started loads, proposals put them back four
 times, each one corrected by hand.
 
@@ -598,6 +677,10 @@ Ask before filing anything (under `alert`). Then, for the confirmed set:
   reads it to start its evidence ladder at layer 3 instead of layer 1, and to know it must still run
   layers 3–5. Without the line the issue is indistinguishable from a hand-written one and the
   adversarial verification is spent twice.
+- **The fix plan goes in `## Suspected` too, at the same strength:** *"proposed fix (dev:findings
+  <date>, reviewed against the code, not built):"* followed by the `plan:` block verbatim, `held` and
+  `lead:` lines included. It is the starting hypothesis for `/dev #N` Phases 5–7, never an approved
+  plan — the developer approves a plan at Phase 5, not here.
 - Architecture → `dev:create epic` for the drift, or an ADR when it is a decision rather than work.
   **`dev:docs` owns ADRs** — their numbering and location are its rules, not this skill's. Hand it over rather than inventing a path.
 - **The coordination lines go in `## Scope`** — `dev:create bug`'s existing field for *where it
@@ -638,9 +721,11 @@ Ask before filing anything (under `alert`). Then, for the confirmed set:
 
 ## Never
 
-- **Never implement.** Not a fix, not a rename, not an obvious one-liner. Suggest only.
+- **Never implement.** Not a fix, not a rename, not an obvious one-liner, not a diff inside a plan.
+  A plan names the code it changes; it does not write it.
+- **Never plan a PLAUSIBLE finding**, and never write a `held` plan as if it were SOUND.
 - **Never file a PLAUSIBLE finding**, and never file without asking.
-- **Never show the fix before asking for theirs.** Phase 8 is worthless the instant an answer is
+- **Never show the fix before asking for theirs** — on screen or in the report (7d). Phase 8 is worthless the instant an answer is
   visible; anchoring is not undone by asking politely afterwards.
 - **Never invent a flow, a finding, or a count.** An honest *"this flow is clean"* is a result;
   `shared/entry.md`'s *a result is not a claim* applies to every number in the report.

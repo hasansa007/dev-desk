@@ -85,3 +85,4 @@ ADRs marked *superseded* are history, not rules in force.
 | [0064](0064-dev-desk-is-a-plugin-and-the-mac-app-is-removed.md) | Dev Desk is a Claude Code plugin; the Mac app is removed, and 21 doors become 15 | Accepted |
 | [0065](0065-diagrams-are-mermaid-in-markdown-and-archify-is-removed.md) | Diagrams are Mermaid in Markdown; Archify and `dev:arch` are removed | Accepted, amended by 0066 |
 | [0066](0066-the-diagram-page-draws-itself.md) | The diagram page draws itself (Map, Story, Cycle), and `dev:diagram` becomes `dev:atlas` | Accepted |
+| [0067](0067-findings-plans-each-fix-and-has-the-plan-attacked.md) | Findings plans each fix and has the plan attacked, before anything is built | Accepted |
