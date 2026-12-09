@@ -1,6 +1,6 @@
 ---
 type: index
-reviewed: 2026-12-08
+reviewed: 2026-12-09
 ---
 
 # Decisions in force
@@ -22,6 +22,7 @@ the line it replaces is edited in the same commit.
 ## Records
 
 - ADRs live in `docs/adr/`, numbered, superseded rather than edited. — [0001](adr/0001-adrs-live-in-docs-adr.md)
+- An ADR only for a reversal or a decision costly to undo, ~20 lines; anything else is one line here with its `rejected:`. This file is the only index. — [0068](adr/0068-adrs-only-for-reversals-one-index-short-form.md)
 - `docs/` is tracked, so an ADR ships in the diff that makes its decision. — [0009](adr/0009-track-docs-so-an-adr-can-be-part-of-its-own-diff.md)
 - The pipeline stays under the line ceiling in `docs/guide/CONTRIBUTING.md`, checked in CI. — [0007](adr/0007-raise-the-pipeline-line-ceiling-to-988.md)
 

@@ -75,7 +75,7 @@ plugin runs wherever the `claude` CLI does.
 
 ## ORPHANS & PENDING
 
-**Doors that exist but have never been exercised.** Each says so in its own `## Scar tissue`:
+**Doors that exist but have never been exercised.** Each says so in its own `## Status`:
 
 | | |
 |---|---|

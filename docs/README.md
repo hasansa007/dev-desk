@@ -12,7 +12,7 @@ What each folder holds. Open the repo root in Obsidian for the same docs as tabl
 - [`guide/`](guide/) — reader documentation: [getting started](guide/GETTING-STARTED.md), [using it](guide/GUIDE.md), [commands](guide/COMMANDS.md), [workflow](guide/WORKFLOW.md), [system model](guide/SYSTEM-MODEL.md), [contributing](guide/CONTRIBUTING.md).
 - [`DECISIONS.md`](DECISIONS.md) — every decision in force, one line each. Read this before the ADRs.
 - [`flows.md`](flows.md) — the project's flow list, read by `dev:atlas` and `dev:findings`.
-- [`adr/README.md`](adr/README.md) — the ADR index. And [`../PROJECT_MAP.md`](../PROJECT_MAP.md), the pipeline's memory.
+- [`DECISIONS.md`](DECISIONS.md) — the decision index, one line each; ADRs in [`adr/`](adr/). And [`../PROJECT_MAP.md`](../PROJECT_MAP.md), the pipeline's memory.
 
 **Frozen** — records, never reviewed and never deleted as old:
 

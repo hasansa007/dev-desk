@@ -6,7 +6,7 @@ a door that needs a variation adds it at its own point of use and cites this fil
 
 **Why it exists.** Issue numbers only grow; the open count is what a filing door can make worse. On
 2026-09-16/17 two runs filed 23 issues into studyhub-deploy, and 4 of them restated open issues nobody
-had linked (see `dev:roadmap` → Scar tissue). Every door read the tracker; none acted on what it read.
+had linked (see `~/.claude/.dev-root/docs/history/roadmap.md`). Every door read the tracker; none acted on what it read.
 
 ## 1 — Search before drafting
 

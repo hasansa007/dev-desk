@@ -44,7 +44,8 @@ ADR is part of the diff.
 | If the diff contains… | Then update… |
 |---|---|
 | a changed price, limit, cap or plan | the monetization/pricing doc — every number AND why it is that number |
-| a decision with a rejected alternative | a new ADR in `docs/adr/` — including the alternative and why it lost |
+| a decision that reverses or amends an earlier one, or is costly to undo (data model, public API, dependency, migration) | a new ADR in `docs/adr/`, and its line in `docs/DECISIONS.md` |
+| any other decision with a rejected alternative | one line in `docs/DECISIONS.md` — the decision, then `rejected: <option> — <why>`. No ADR file |
 | a new/changed env var, migration or runbook step | the release/ops doc |
 | a new module, flow or entry point | `PROJECT_MAP.md` (`TECH_STACK` / `SYSTEM_FLOW`) |
 | work deliberately deferred | `ORPHANS & PENDING` — not a memory of it |
@@ -90,8 +91,10 @@ a **Needs review** table of the living docs, oldest `reviewed:` first. Folder ty
 `skills/findings/SKILL.md` delegates here explicitly: *"`dev:docs` owns ADRs — their numbering and
 location are its rules, not this skill's."* So they are stated here, once.
 
-`docs/adr/NNNN-kebab-title.md`, four digits, monotonic. `docs/adr/README.md` is the index, one line
-per ADR, updated in the same commit.
+`docs/adr/NNNN-kebab-title.md`, four digits, monotonic. **`docs/DECISIONS.md` is the one index**: one
+line per decision in force, linking its ADR when it has one, edited in the same commit. A superseded
+decision's line is replaced, and its number listed under a `Superseded` heading. Create the file with
+the first decision when the repo has none. There is no second index to keep in step.
 
 **Allocate the number by reading the directory, never from memory:**
 
@@ -107,19 +110,22 @@ The shape:
 ```markdown
 # NNNN — <the decision, as a statement, not a topic>
 
-Status:  Accepted | Superseded by NNNN | Reversed
-Date:    YYYY-MM-DD
-Commit:  <sha>  ·  PR #N
+Status:   Accepted · YYYY-MM-DD | Superseded by NNNN
+Reverses: <the rule or ADR it overturns>   | Costly to undo: <why>
 
-## Context      what forced it, and what was true before
-## Decision     what we do now — present tense
-## Rejected     each losing option, and WHY it lost
-## Consequences what this costs, and what it forecloses
-## Evidence     the output or observation that settled it
+## Decision   3–5 bullets, present tense
+## Rejected   each losing option, and WHY it lost — one line each
+## Evidence   the output, measurement or quote that settled it
 ```
+
+**About 20 lines.** No Context or Consequences essay — the commit and the PR carry the story, and a
+reader opens an ADR for the decision and what lost. If it will not fit, it is two decisions.
 
 - **An ADR with an empty `## Rejected` is a note, not an ADR.** If nothing lost there was no
   decision; put it in the skill file instead.
+- **No ADR for a decision nothing earlier contradicts and a revert can undo.** Its `DECISIONS.md`
+  line, with its `rejected:` clause, is the whole record — a file per wording change is the cost that
+  made ADRs a chore nobody reads.
 - **Never edit a landed ADR's `## Decision`.** Supersede it with a new one and update the old
   `Status:`. The wrong turn is the value — editing it away leaves the next reader to re-propose the
   option that already lost.
