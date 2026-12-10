@@ -125,7 +125,7 @@ EOF
 )"
 ````
 
-After PR is merged, move `specs/[feature-slug].md` → `specs/archive/[feature-slug].md`.
+After PR is merged, move `specs/[feature-slug].md` → `specs/archive/[feature-slug].md`. Then remove the task's worktree and local branch as `shared/entry.md` rule 4 says (safe forms only).
 
 > Platform-specific release steps are in the platform pipeline file.
 

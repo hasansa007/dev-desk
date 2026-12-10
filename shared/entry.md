@@ -96,6 +96,20 @@ A branch that already exists gets its worktree the same way — `git worktree ad
 <name>` — or is used where it is already checked out (`git worktree list`). The folder's untracked env
 files (`.env.local` and the like) are not carried by git; copy them in before running the app.
 
+**If `git worktree add` fails, stop.** Report git's error and do nothing else; never fall back to working in the
+project folder. The one exception: when the path already exists and `git worktree list` shows it is this task's
+own worktree, `cd` into it and carry on.
+
+**After the PR merges, remove the worktree** from the project folder, in git's safe forms only:
+
+```bash
+git worktree remove ~/.devdesk/wt/<repo>-<task>   # refuses a folder with changes or untracked files: keep it and say so
+git branch -d <name>                              # refuses unmerged commits (a squash merge too): keep it and say so
+git worktree prune                                # entries whose folder was deleted by hand
+```
+
+Never `--force` and never `-D`: what git refuses is work that is not anywhere else.
+
 > **2026-09-17 — one folder, three owners.** A task's branch was switched into the project folder and its
 > work left uncommitted there for days; a findings run then switched the same folder to its own branch
 > and back to cut a report; later something switched it to production's branch, and a "behind base"
