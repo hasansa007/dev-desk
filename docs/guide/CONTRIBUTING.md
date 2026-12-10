@@ -39,7 +39,7 @@ standalone members start at 11 and not earlier, and why an epic cannot resume mi
 **4. Ceremony is the failure mode, not sloppiness.** *A slow pipeline that gets skipped protects
 nothing.* Every addition must earn the tier it lands in. Prefer conditional over mandatory.
 
-> **Budget: the pipeline stays at or under 1122 lines** (1121 at 2026-12-09) — `shared/pipeline.md`
+> **Budget: the pipeline stays at or under 1122 lines** (1122 at 2026-12-10) — `shared/pipeline.md`
 > plus every `shared/pipeline/*.md`, summed. Not a style preference — attention per rule falls as the
 > rules grow, and a rule nobody reaches is worth less than no rule. Splitting one file into twenty
 > changes where a rule lives, not how many there are, so the budget counts the set. At the ceiling, an

@@ -16,12 +16,13 @@ plan (count and bill, Phase 8) in ONE message. Two hand-backs bought nothing but
 When Phase 6 does not apply the pack is just this gate, unchanged.
 
 **Skip only for trivial changes** (typo, copy edit, dependency bump). A plan written without this
-step is a guess with formatting on it.
+step is a guess with formatting on it. **Never skipped for a UI change** (what a screen shows or how it
+is used): first a page with the current screen (*before*) beside a mockup per option (*after*), one
+marked recommended; no code until the developer picks (Hasan, 2026-12-10).
 
 How to run it:
 
-- **Plain language, not file paths.** If the developer has to read a diff to follow the proposal,
-  it isn't a discussion yet.
+- **Plain language, not file paths.** A proposal read from a diff isn't a discussion yet.
 - **Step by step — one thread at a time.** Do not dump a roadmap and ask for approval of all of it.
 - **Name ambiguities and contradictions explicitly, and STOP.** Never implement a silent guess;
   a wrong assumption discovered at Phase 9 costs the whole branch.
