@@ -8,7 +8,7 @@ description: >
   Trigger when the user says "verify this branch", "does this actually work", "test this branch",
   "run the checklist", "prove it works", or asks for evidence that a finished change behaves.
   Does NOT plan or implement — the code must already be written.
-allowed-tools: [gh, git]
+allowed-tools: ["Bash(gh issue view:*)", "Bash(gh issue list:*)", "Bash(gh pr view:*)", "Bash(gh pr list:*)", "Bash(gh pr diff:*)", "Bash(gh pr checks:*)", "Bash(gh repo view:*)", "Bash(git status:*)", "Bash(git log:*)", "Bash(git diff:*)", "Bash(git show:*)", "Bash(git rev-parse:*)", "Bash(git branch --show-current)", "Bash(git fetch:*)", "Bash(git worktree list:*)"]
 ---
 
 # Dev — Verify
@@ -40,6 +40,14 @@ Its four passes, its teardown rule, its falsification row and its where-the-chec
 all written in Phase 11 — **none of them optional, and none of them repeated here.** This door is
 loaded alongside the pipeline, not instead of it, and a guard copied here is a guard that will
 disagree with Phase 11 the first time either is edited.
+
+## A diff that changes UI — the matrix rows
+
+When the diff touches anything a user sees (markup, styles, layout, copy, theme), Phase 11's
+screenshot rows are taken through **`dev:shots compare`**: the project's UI matrix (widths, themes,
+font scales, pages) on the base and on this branch, as before/after pairs, with the overflow and
+bidi check beside each one (`skills/shots/SKILL.md` 4.3). A horizontal scroll or clipped text in any
+cell is ❌. The pairs go under `## HOW TO TEST` in the PR body, one row per page × width.
 
 ## Then chain into `dev:docs` — automatically
 

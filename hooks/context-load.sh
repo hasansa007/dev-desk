@@ -3,7 +3,10 @@
 set -uo pipefail
 
 HOOKDIR="$HOME/.claude/hooks"
-log(){ printf '%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" context-load "$1" "${2:-}" >>"$HOOKDIR/fired.log"; }
+# A fresh machine has no ~/.claude/hooks: without this, every log line printed "No such file" into
+# the reason the model reads (2026-12-12). Logging must never be what a hook says.
+mkdir -p "$HOOKDIR" 2>/dev/null
+log(){ printf '%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" context-load "$1" "${2:-}" 2>/dev/null >>"$HOOKDIR/fired.log"; }
 
 # Keep the family's install root pointing at whichever copy is live. Every door reads
 # `~/.claude/.dev-root/...`, and a PLUGIN install never creates `~/.claude/skills/dev` — 68 reads broke

@@ -12,7 +12,7 @@ description: >
   built from imagination is worse than none because it looks like a plan.
   Trigger on: "what should we build next", "roadmap", "plan the next quarter", "what are the
   themes", "group the backlog", "what's the plan", "set up milestones", "what's our direction".
-allowed-tools: [gh, git, rg, grep, Read]
+allowed-tools: ["Bash(gh issue view:*)", "Bash(gh issue list:*)", "Bash(gh pr view:*)", "Bash(gh pr list:*)", "Bash(gh pr diff:*)", "Bash(gh pr checks:*)", "Bash(gh repo view:*)", "Bash(git status:*)", "Bash(git log:*)", "Bash(git diff:*)", "Bash(git show:*)", "Bash(git rev-parse:*)", "Bash(git branch --show-current)", "Bash(git fetch:*)", "Bash(git worktree list:*)", "Bash(rg:*)", "Grep", "Glob", "Bash(grep:*)", "Read"]
 ---
 
 # roadmap — what to build next, from what the repo already knows

@@ -11,7 +11,7 @@ description: >
   Reports by default; writing needs `--apply`.
   Trigger on: "trim the comments", "apply the documentation rule to this repo", "these docstrings
   are too long", "strip the redundant comments", "bring this codebase to the comment budget".
-allowed-tools: [git, rg, grep, python3, make, npx, node, bash, npm, pnpm, yarn, pytest, go, cargo, gradle, mvn]
+allowed-tools: ["Bash(git status:*)", "Bash(git log:*)", "Bash(git diff:*)", "Bash(git show:*)", "Bash(git rev-parse:*)", "Bash(git branch --show-current)", "Bash(git fetch:*)", "Bash(git worktree list:*)", "Bash(rg:*)", "Grep", "Glob", "Bash(grep:*)", "Bash(python3 ~/.claude/.dev-root/scripts/dev.py:*)"]
 ---
 
 # comment-budget — bring existing code to the documentation budget

@@ -1,21 +1,14 @@
 ---
 name: findings
 description: >
-  The HUNTER. Reads an EXISTING app's flows and reports what is wrong with it through four lenses —
-  real bugs, outdated or deprecated APIs, weak or missing tests, and architectural drift between the
-  patterns actually in use — then plans a fix for each confirmed one, has a second agent attack
-  that plan against the code, and files them. It plans and never implements: no fix, no refactor,
-  no rewrite, no diff.
-  Every finding is adversarially verified against the code before it can be filed, because a tracker
-  full of plausible-but-wrong issues is worse than an empty one and `dev:board` will rank it either
-  way. Unverified findings are held in the report with the reason, never filed.
-  Writes `docs/findings/<date>.md` first; filing to GitHub is a separate confirmed step. Fans out one
-  finder per flow, and shapes what it files so several issues can be started at once.
-  Trigger on: "what's wrong with this app", "find the bugs in this codebase", "survey the code",
-  "audit the architecture", "is this MVVM or clean", "the architecture is inconsistent",
-  "what should we fix", "find the bugs and plan the fixes", "plan a fix for each", "review the whole app", "hunt for bugs", "what's outdated", "which tests
-  are weak".
-allowed-tools: [git, gh, rg, grep, Read, Write, Agent]   # Read: every verdict is read-backed. Write: the report. Agent: finders, checkers, planners, plan reviewers.
+  The HUNTER: reads an existing app's flows for real bugs, outdated APIs, weak tests and
+  architectural drift, verifies every finding against the code, plans a fix for each confirmed one,
+  has a second agent attack the plan, then files on request. Plans only, never implements. Writes
+  `docs/findings/<date>.md` first; unverified findings are held, never filed.
+  Trigger on: "what's wrong with this app", "find the bugs", "survey the code", "audit the
+  architecture", "the architecture is inconsistent", "what should we fix", "review the whole app",
+  "hunt for bugs", "what's outdated", "which tests are weak".
+allowed-tools: ["Bash(git status:*)", "Bash(git log:*)", "Bash(git diff:*)", "Bash(git show:*)", "Bash(git rev-parse:*)", "Bash(git branch --show-current)", "Bash(git fetch:*)", "Bash(git worktree list:*)", "Bash(gh issue view:*)", "Bash(gh issue list:*)", "Bash(gh pr view:*)", "Bash(gh pr list:*)", "Bash(gh pr diff:*)", "Bash(gh pr checks:*)", "Bash(gh repo view:*)", "Bash(rg:*)", "Grep", "Glob", "Bash(grep:*)", "Read", "Write", "Agent"]
 ---
 
 # findings — read the app, report what is wrong, file the confirmed
@@ -184,130 +177,9 @@ ranked by cost. Everything downstream reads "flow" as "flow or fallback unit".
 
 ## Phase 4 — Fan out, one finder per flow
 
-**Skipped under `--arch`** (Phase 6 builds the pattern inventory itself). Otherwise dispatch one agent per flow
-(`superpowers:dispatching-parallel-agents`). **One flow per agent, never two.** A whole codebase does
-not fit one context, and a finder that runs out mid-flow does not announce it — it just returns
-fewer findings, which reads exactly like a clean flow.
-
-**Live progress is `/tasks`, not something this skill prints.** The harness already shows every
-running subagent with its elapsed time and token count, live and continuously — a snapshot printed
-between dispatches would be strictly worse. **Name the flow in each agent's task description**
-(`findings: checkout`) so that view is readable at a glance instead of six identical rows, and point
-the developer at `/tasks` when you declare the fan-out.
-
-**What `/tasks` cannot show, and this skill must record**, per finder as it returns:
-
-- **the finding count** — `/tasks` knows an agent finished, not what it concluded
-- **done-with-nothing vs died** — both leave no findings, and they mean opposite things. A crashed
-  finder read as a clean flow is the failure mode this whole phase exists to prevent
-- **duration, tokens and tool calls at completion** — `/tasks` shows them live and they are gone
-  once the run ends; Phase 7 reconciles the estimate against them, and unrecorded, the estimate can
-  never get better
-
-**Declare the fan-out before spending it** (Right-Size, `shared/pipeline.md`): *"18 flows → 18
-finders, then ~2 checkers per finding, then a planner and a reviewer per confirmed entry."* This is the family's largest fan-out — 60 routes is 60
-finders and can be 300 checkers. **What happens next is `--plan`:**
-
-- **`alert`** (the default) — ask *"Go, or narrow it?"* and wait. **Above 12 flows, propose a narrowing
-  first** rather than asking them to approve a number they have no way to price.
-- **`decide`** — the developer approved the run by starting it with a limit. Check the plan against
-  `--max-agents` (refuse as above if it is over), then go without asking, and record in `## COST` which
-  flows were chosen and why, and the planned agent count.
-
-**Split flows finely enough for one finder each.** A flow is one thing a user does — load and grant
-access, search, open a detail, favourite — not one screen. Two finders each covering half an app will
-return fewer findings without saying so.
-
-Each finder returns, per finding: the symptom, the file and line, the **mechanism** that produces
-it, and what it expected instead.
-
-**Each finder also returns a pattern inventory for its flow**, even when it finds nothing: how the flow
-does each recurring job — decodes images, injects its model, loads, shows empty/error states, searches,
-refreshes, formats dates — one line each with file:line. It is not a finding. It is the raw material for
-4b, the only place a pattern applied in one flow and missed in another can be seen.
-
-**Each finder runs an idiom lens over its flow:** hand-rolled UI or plumbing where the platform or the
-project's framework already ships it: a custom search bar, pull-to-refresh, empty state or observation
-wrapper beside the first-party one; a hand-written fetch cache beside the data library already in the
-dependencies; a bespoke date or currency formatter beside the platform's. It also looks for **redundant
-state**: a value stored raw and re-derived on every render, or assigned twice. Each is a finding with a
-mechanism: what the first-party version gives that the hand-rolled one does not. The families people
-miss: **navigation rows** rebuilt as a tap handler plus a drawn chevron (`NavigationLink`, a router
-`Link`, an `<a>`); **two-state controls** built as a button that flips a flag (`Toggle`, a checkbox,
-`role="switch"`, which carry their state to accessibility); **a control nested in a control** (a button
-inside a tappable row, `<button>` inside `<a>`); **the same async boilerplate at every call site** of a
-shared component; **a shared component living in one screen's file**.
-
-**Each finder builds a state-ownership inventory for every UI unit in its flow** — screen, component,
-view — one line per piece of state it holds, naming its owner. The inventory is not a finding; these are:
-
-- **a copy that goes stale** — a value passed in when its source keeps changing
-- **data it could look up** from its owner instead of holding
-- **one selection kept in two places** — a router and a store, the URL and component state
-- **a view that loads instead of reading** — `@State` + `.task`, `useState` + `useEffect` fetching,
-  `LaunchedEffect` writing local state, a fetch in `viewDidLoad`
-- **a data-source decision made in the view** — a `??`, ternary or switch choosing what to show,
-  which the model should have decided and handed over as one value
-- **a display-only component that knows where its data comes from**
-- **one component's state in a shared store** — a global store, slice or app-wide model holding data
-  only one instance reads
-- **a model holding a dependency it only uses to answer events**, where passing data in and sending
-  actions out to the parent would do
-
-**The API lens.** Each finder lists the external APIs, SDK calls and dependencies its flow uses, and
-checks each against the version the project pins and the vendor's current documentation — a web search,
-never memory, because what is current changes. A finding is a call that is deprecated, removed in a
-version the project is about to reach, superseded by a first-party replacement the project already
-depends on, or pinned to a version with a published fix it lacks. The mechanism names the vendor's
-page and the version. "A newer major exists" alone is not a finding.
-
-**The tests lens.** Each finder maps the flow's behaviours to the tests that cover them. Findings:
-a behaviour with no test at all; a test that cannot fail — it asserts on a mock it configured, or on
-nothing; a test that pins known-wrong behaviour; a test skipped or quarantined with no issue named. The
-mechanism names the behaviour and the test file, or says none exists.
-
-**Each finder runs three narrower lenses:**
-
-- **Claims.** Every checkable word in a comment, docstring or decision record — "never", "always",
-  "off the main thread", "thread-safe", "O(1)", "idempotent" — is checked against **every** path,
-  fallbacks and error paths included. A comment is a claim, and a false one is worse than none.
-- **Identity keys.** A list key, an effect's or task's dependency key, a cache key: each must change
-  when the thing it stands for changes. A key that says *whether* something exists, not *which*, never
-  reloads when it is replaced.
-- **Shown vs matched.** Does the UI show why a result matched the query? Does a fallback value repeat
-  another field on the same screen?
-
-Observed 2026-09-30: a per-flow audit of a two-screen app blessed its one consistent pattern while
-image state lived in views, favourites in the list store, and the detail screen held a stale copy of
-its contact — four review findings, one ownership cause. None of it was visible as a consistency split.
-
-**A finding without a mechanism is a guess.** *"Open a course with 40+ lessons, scroll to lesson 30,
-press back"* is a finding; *"navigation seems fragile"* is a feeling. This is `dev:create bug`'s
-`## Steps` standard applied one step earlier, and it is the whole difference between a findings run and a
-vibe.
-
-**Each finder walks its flow as a user, with realistic inputs — not only as a reader of the code.**
-Its prompt names them: the formats people type (a local vs international phone number), the fields
-people leave empty (a birthday with no year, a contact with no name), and first-run paths (a denied
-permission on a fresh install). A code-first pass finds smells; behaviour bugs have none.
-Observed 2026-09-22: a code-first audit of a contacts app found concurrency and duplication and
-missed a search that could not find `054…` for `+972 54…`; per-flow finders prompted with inputs
-found it, a yearless birthday rendering as year 1, and a denial screen showing "Something Went Wrong".
-**Every CONFIRMED verdict is `read in code`**, never `reproduced at runtime`, unless a checker ran it —
-the report says which, per `shared/entry.md` → *A written claim carries its evidence*.
-
-### 4b — The cross-flow consistency sweep
-
-**Runs in the main context after every finder returns, before Phase 5.** Lay the inventories side by
-side, job by job. **A job done two ways across flows is a finding**, anchored at the minority site and
-citing the majority one: *"the list decodes images once into the model; the detail screen keeps raw
-bytes and decodes them on every appearance."* A pattern introduced for a reason (an ADR, a commit
-message) and not carried everywhere it applies ranks above a stylistic split. The ADR says why the
-pattern exists, so the site it missed has the same problem the pattern fixed.
-
-Observed 2026-09-29: a pattern applied to one flow and missed in its neighbour survived AI generation and
-AI review, and a human reviewer rated it critical. No per-flow reader could see it, because the two sites
-were in different flows.
+**Read `~/.claude/.dev-root/skills/findings/references/finders.md` now and run it in full.** It holds the finder brief each flow's agent gets,
+what a finder must return, and 4b, the cross-flow consistency sweep. It is moved out of this file
+only to keep it short; it is not optional.
 
 ## Phase 5 — Verify adversarially, before anything is filed
 
@@ -487,123 +359,8 @@ A set-review REWORK gets the same one round. **Record every lead change on the e
 
 ### 7d — Write the report
 
-**Under a flag, the sections whose source phase was skipped are omitted, never left empty.**
-`--arch` skips Phases 4-5, so the report carries ARCHITECTURE only and Phase 9 files no bugs;
-`--bugs` skips Phase 6, so there is no ARCHITECTURE section and nothing for Phase 9 to raise as an
-epic. An empty CONFIRMED reads as *nothing found*, which is a different and much worse claim than
-*not looked for*.
-
-`docs/findings/<YYYY-MM-DD>.md`, and `<date>-<HHMM>.md` for every later run that day — two runs in one day are usually a
-narrowed re-run, and overwriting the wider one loses the held PLAUSIBLE set. The file is the
-artifact that makes the run reviewable and re-runnable; filing is a separate step, so nothing
-reaches the tracker unread. Create `docs/findings/` if the repo has no `docs/`, and say that you did.
-Reports from before this door was renamed from `dev:survey` sit in `docs/survey/`: read both when looking for an
-earlier run, and write only to `docs/findings/`.
-
-**Check whether the repo tracks it** — `git check-ignore -q docs/` — and say which answer you got. If
-`docs/` is ignored the report is a local working file: still written, still read before anything is
-filed, but not in the clone, so the branch-cutting rule above does not apply to it and a reader
-should not be sent looking for it in the repo.
-
-**Writing the report is a write, and the write boundary applies** (`shared/entry.md` rule 3): name
-`owner/repo`, and **cut a branch in a worktree of its own before creating the file** (`shared/entry.md` rules 3–4) rather than dropping a tracked file onto
-whatever branch the developer is standing on. This is the one phase that is not read-only, and it
-must not be described as if it were.
-
-```
-# Findings — <repo> — <date>
-Flows: <n>, from <where they were declared>       Scope: <all | flow | --arch>
-
-## GROUPS (n)
-### <id> · <outcome>
-branch: group/<slug> · why: <needs chain | one flow across layers | drift epic> — <one line>
-1. <entry id> — <title>
-2. <entry id> — <title>
-
-## CONFIRMED (n)          ← eligible to file
-- <symptom> · <file:line> · mechanism: <exact steps> · expected: <what should happen>
-  id: <C1>   type: <Data flow | Logic | UI | Architecture | Tests>   group: <G1 · 2 of 3 | none>
-  touches: <File.swift › function(), property>; <Other.swift › Type>
-  needs: <id> — <why>                      (one line each; omit when none)
-  shares: <id> <File › code> — <different code, parallel | same code, after id>
-  cases: <folded finding> · <folded finding>   (omit when one)
-  held: <id> <case> — <high|low>: <what it breaks>
-  plan: <SOUND | held — objection | not planned — reason>   (omit under --no-plans)
-    approach: …   changes: …   test: …   risk: …   rejected: …
-    lead: <what the set review changed — why>   (omit when nothing)
-
-## PLAUSIBLE (n)          ← held, not filed
-- <symptom> · why it could not be confirmed from the code
-  id: <P1>   near: <entry id whose fix site it shares, if any>
-
-## ARCHITECTURE
-Actual: <counts, and how counted>   Recommend: <the majority pattern>   Cost of doing nothing: <…>
-- <drift item> → <the move>
-  id: <A1>   type: Architecture   group: <G3 · 1 of 4 | none>   touches / needs / shares as above
-
-## ALREADY TRACKED (n)
-<finding id> → #N · merged (same fix site) | related | register row <r>
-
-## NET
-opened <n> · merged into existing <n> · placed in a milestone <n> · unplaced <n> · open issues <before> → <after>
-
-## COST
-Declared <shape>  ·  Actual <agents, wall, tokens, calls>  ·  Overrun <what and why, or none>
-<per-flow table: findings, duration, tokens, calls — FAILED rows included>
-```
-
-**Under `--walkthrough=alert`, plans are not in the report yet.** The entry carries `plan: held for the
-walkthrough`, and Phase 8 writes each plan under its entry after the developer has answered —
-Phase 8's anchoring rule applies to a file on disk exactly as it does to the screen. Under `decide` or
-`skip`, plans are written here.
-
-**Every verified finding is an entry with an `id:`, and its fate is written in exactly one other place.**
-A finding that merges into an open issue keeps its entry under CONFIRMED (or the drift list) and gets one
-`ALREADY TRACKED` line — `<id> → #N · merged` — never a free-form bullet of its own: a reader takes every
-bullet in CONFIRMED as new work and every `ALREADY TRACKED` merge and `## FILED` row as done, keyed by `id`.
-The FILED table's first two columns are always `id | #issue`. **The entry's first line is its title** — one
-sentence, no file paths; paths go on the indented lines. Scar, 2026-09-19: a merged finding written as an
-un-id'd bullet and two drift items with paths in their titles rendered as three raw report lines, and a
-FILED table the reader never parsed left ten filed findings saying "not filed yet".
-
-**The field lines are indented under their entry, one `key:` per field or several separated by three
-spaces**, and `id:` is required on every entry once any entry has one — a reader resolves `needs`,
-`shares`, `held` and the GROUPS lists through it, and an unresolvable reference is shown as one.
-
-**A finding's line may be bulleted (`-`) or numbered (`1.`)** — numbering a ranked CONFIRMED list is
-expected, and the section heading is what decides a verdict, not the marker. A drift list keeps its
-`**Drift — CONFIRMED**` / `**Drift — PLAUSIBLE**` heading inside `## ARCHITECTURE`: those bold lines
-are what separate the section's verdicts from its prose, for a human and for a parser alike.
-
-### The `## COST` section — reconcile the estimate, or it never improves
-
-Right-Size makes this skill declare a fan-out before spending it. Declaring without ever reporting
-the actual is half a rule: the next run's estimate is then guesswork with a track record it cannot
-read.
-
-```
-## COST
-Declared   6 finders + ~2 checkers per finding  (floor: 12 agents)
-Actual     6 finders + 14 checkers = 20 agents · 7m04s wall · 412k tokens · 231 tool calls
-Overrun    +2 agents — one flow returned 5 findings where the floor assumed 2
-
-Plans      5 planners + 5 reviewers + 2 reworks = 12 agents · 3 SOUND · 1 held · 1 lead rework
-
-Per flow          findings   duration   tokens   calls
-  auth                   2      1m12s      38k      14
-  checkout               0        52s      21k       9
-  account                1      1m41s      47k      19
-  admin                  5      2m03s      61k      27   ← the overrun
-  build              FAILED     0m14s       3k       2   ← died, NOT clean
-  export                 0      1m08s      29k      11
-```
-
-- **A failed finder is a row, not a silence.** `FAILED` and `0 findings` mean opposite things and
-  a missing row means neither. Whatever a dead flow leaves behind, it is not evidence of clean code.
-- **Wall time is not the sum of the durations** when agents run concurrently. Report both: the sum
-  is what it cost, the wall is what it felt like.
-- **Run inline with no fan-out and this section says so**, with no per-agent figures invented. A
-  sequential run has no per-agent data, and a plausible-looking table is worse than its absence.
+**Read `~/.claude/.dev-root/skills/findings/references/report.md` and write the report exactly in its shape**, including the `## COST`
+reconciliation. The template is moved out of this file only to keep it short.
 
 ## Phase 8 — Walk it through, one finding at a time (BEFORE the filing offer)
 

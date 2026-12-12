@@ -33,6 +33,18 @@ the line it replaces is edited in the same commit.
 - A ticket fans out into slices under an orchestrator, with its decisions asked up front. — [0049](adr/0049-a-ticket-fans-out-into-slices-under-an-orchestrator.md)
 - A live `/dev` run counts as In progress until its first checkpoint. — [0061](adr/0061-a-live-dev-run-is-in-progress-until-its-first-checkpoint.md)
 
+## Hooks
+
+- Every merge asks, not only the one into prod; `gh api … /merge` counts as a merge; a remote branch or tag deletion asks; a bare `git push` from a protected branch is denied like a named one. These apply in this repo too: only the pipeline gates are exempt here. rejected: asking on prod merges only (a staging merge and an API merge went through with nobody asked) · denying remote deletions (they are routine after a merge; the developer decides, the hook only asks)
+- `pre-prod` is protected like `staging` in both hooks. rejected: leaving it to `pr-gates` alone (`branch-guard` let the first write through)
+
+## Skills
+
+- A door's `description` stays under 1024 characters, trigger phrases included; detail lives in the body or in `references/`. rejected: long descriptions (the end, where the triggers are, is cut)
+- `allowed-tools` pre-approves read-only commands only, in Claude Code's `Bash(cmd:*)` form; anything that writes, pushes, merges, kills or deletes still asks. rejected: bare command names (they matched no tool and approved nothing) · `Bash(git:*)` (it would pre-approve push and reset)
+- `dev:launch` and `dev:findings` keep their spine in `SKILL.md` and move per-platform steps, the finder brief and the report template to `references/`, read at the step that points there.
+- UI changes are verified through `dev:shots compare`: the project's `ui_matrix` (widths, themes, font scales, pages; `.devdesk/run.json`) on base and branch, with an overflow and bidi check per cell.
+
 ## Tracker and board
 
 - `/dev:board` is the board; a GitHub Project board mirrors it and never decides. — [0008](adr/0008-replace-the-board-add-the-opportunity-door.md), [0011](adr/0011-the-project-board-mirrors-it-never-decides.md), [0053](adr/0053-kanban-is-renamed-board-in-the-door-and-the-folder.md)

@@ -7,7 +7,7 @@ description: >
   Trigger when the user says "are the docs updated", "check the ADRs", "docs gate", "did we write
   this decision down", "is PROJECT_MAP current", or before merging anything that changed a number
   or a decision.
-allowed-tools: [gh, git, python3, node, mktemp]
+allowed-tools: ["Bash(gh issue view:*)", "Bash(gh issue list:*)", "Bash(gh pr view:*)", "Bash(gh pr list:*)", "Bash(gh pr diff:*)", "Bash(gh pr checks:*)", "Bash(gh repo view:*)", "Bash(git status:*)", "Bash(git log:*)", "Bash(git diff:*)", "Bash(git show:*)", "Bash(git rev-parse:*)", "Bash(git branch --show-current)", "Bash(git fetch:*)", "Bash(git worktree list:*)", "Bash(python3 ~/.claude/.dev-root/scripts/dev.py:*)"]
 ---
 
 # Dev — Docs & Decisions Gate

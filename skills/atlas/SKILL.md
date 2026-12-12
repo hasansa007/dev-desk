@@ -14,7 +14,7 @@ description: >
   "visualize the codebase", "make a diagram for the deck", "check the diagrams", "update the diagram",
   "atlas", "open the atlas".
 argument-hint: "[dataflow|ui|architecture|check|update] <target>"
-allowed-tools: [git, rg, python3, open]
+allowed-tools: ["Bash(git status:*)", "Bash(git log:*)", "Bash(git diff:*)", "Bash(git show:*)", "Bash(git rev-parse:*)", "Bash(git branch --show-current)", "Bash(git fetch:*)", "Bash(git worktree list:*)", "Bash(rg:*)", "Grep", "Glob", "Bash(python3 ~/.claude/.dev-root/scripts/dev.py:*)"]
 ---
 
 # atlas — map the system, and cite every box

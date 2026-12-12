@@ -13,7 +13,7 @@ description: >
   Trigger on: "kill the dev server", "stop the server", "kill all servers", "free the port",
   "shut down the app", "stop the dev environment", "kill whatever is on 3007", "port already in use",
   "clean up the servers".
-allowed-tools: [lsof, ps, kill, pgrep]
+allowed-tools: ["Bash(lsof:*)", "Bash(ps:*)", "Bash(pgrep:*)"]
 ---
 
 # launch-kill — stop this project's servers
@@ -35,7 +35,7 @@ process is yours, and it kills a leaf. Both are the whole job here.
 
 ## Phase 2 — Resolve the boundary — *point, do not restate*
 
-Read `skills/launch/SKILL.md` and use, unchanged:
+Read `skills/launch/SKILL.md` (2.0–2.2a) and `skills/launch/references/web.md` (2.5–2.6) and use, unchanged:
 
 | From `dev:launch` | For |
 |---|---|
