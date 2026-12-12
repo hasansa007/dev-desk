@@ -4,7 +4,10 @@
 set -uo pipefail
 
 HOOKDIR="$HOME/.claude/hooks"
-log(){ printf '%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" teardown "$1" "${2:-}" >>"$HOOKDIR/fired.log"; }
+# A fresh machine has no ~/.claude/hooks: without this, every log line printed "No such file" into
+# the reason the model reads (2026-12-12). Logging must never be what a hook says.
+mkdir -p "$HOOKDIR" 2>/dev/null
+log(){ printf '%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" teardown "$1" "${2:-}" 2>/dev/null >>"$HOOKDIR/fired.log"; }
 
 IN=$(cat)
 ACTIVE=$(jq -r '.stop_hook_active // false' <<<"$IN")

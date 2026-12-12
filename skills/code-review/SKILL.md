@@ -1,19 +1,14 @@
 ---
 name: code-review
 description: >
-  Phase 13 — the AI code review gate, run against a branch's diff before it can become a PR. Fans
-  out reviewers, VERIFIES each finding against the code before reporting it, adds a spec-compliance
-  check that every acceptance criterion maps to real code rather than to a claim, and adds a
-  security pass when the diff touches money, auth, migrations, uploads or untrusted input.
-  Findings are handled by verdict, never silently dropped: CONFIRMED critical is fixed before
-  anything proceeds, PLAUSIBLE is judged against the code and fixed or refuted with a reason.
-  It is a GATE, not a report — a diff that has not passed here does not reach Phase 14.
-  Trigger when the user says "review this branch", "code review", "review the diff", "run the
-  review gate", "is this ready for a PR", or after `dev:docs` clears Phase 12.
-  Given an OPEN PR that has human review comments — "changes requested", "fix the PR comments",
-  "address the review", a pasted PR URL with a review on it — it runs its second mode instead:
-  Phase 15, the review cycle, which loops back into the merge gates and never forward.
-allowed-tools: [git, gh, rg, grep, Read, Agent]
+  Phase 13, the AI code review GATE on a branch's diff before it becomes a PR: fans out
+  reviewers, verifies each finding against the code, checks every acceptance criterion maps to real
+  code, and adds a security pass for money, auth, migrations, uploads or untrusted input. Confirmed
+  criticals are fixed before anything proceeds. On an open PR with human review comments it runs
+  Phase 15, the review cycle, instead.
+  Trigger on: "review this branch", "code review", "review the diff", "run the review gate", "is
+  this ready for a PR", "fix the PR comments", "address the review", or after `dev:docs` clears.
+allowed-tools: ["Bash(git status:*)", "Bash(git log:*)", "Bash(git diff:*)", "Bash(git show:*)", "Bash(git rev-parse:*)", "Bash(git branch --show-current)", "Bash(git fetch:*)", "Bash(git worktree list:*)", "Bash(gh issue view:*)", "Bash(gh issue list:*)", "Bash(gh pr view:*)", "Bash(gh pr list:*)", "Bash(gh pr diff:*)", "Bash(gh pr checks:*)", "Bash(gh repo view:*)", "Bash(rg:*)", "Grep", "Glob", "Bash(grep:*)", "Read", "Agent"]
 ---
 
 # code-review — Phase 13, the gate before a PR exists

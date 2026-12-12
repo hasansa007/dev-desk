@@ -13,6 +13,9 @@ PROJECT_MAP's headings. Rename any of those in `shared/` and the hook is right t
 install it there), kept beside `pr-gates.sh`, which mirrors its PR-body check. Only the four `.sh`
 files are linked into `~/.claude/hooks/` (below).
 
+Verdicts are pinned by `tests/hooks/test_hooks.py` (a throwaway repo, a stubbed `gh`, no `~/.claude/hooks`).
+A command that holds both a deny and an ask (a merge, then a push onto `main`) is denied.
+
 ## What a hook can and cannot do
 
 A hook checks **presence of state at a tool boundary**. That is the whole of it, and it lands on a
@@ -27,8 +30,8 @@ Phase 12 states the ceiling outright: *"the check is ACCURACY, not presence."* `
 
 | Hook | Phase | Event | Verdict |
 |---|---|---|---|
-| `branch-guard.sh` | 3 | PreToolUse `Edit\|Write\|MultiEdit\|NotebookEdit`, and `Bash` for `git commit` / `git -C <dir> commit` | **deny** a write while on `main`/`master`/`staging`, judged in the folder the command runs in — not the session's; this repo is exempt |
-| `pr-gates.sh` | 12 · 14 · 16 | PreToolUse `Bash` | **deny** a PR body missing `## PIPELINE`/`## DOCS` · **deny** a push onto a protected ref · **ask** on a merge into prod, on the documented catch-up push, and on `.dev/` phase state that disagrees with git |
+| `branch-guard.sh` | 3 | PreToolUse `Edit\|Write\|MultiEdit\|NotebookEdit`, and `Bash` for `git commit` / `git -C <dir> commit` | **deny** a write while on `main`/`master`/`staging`/`pre-prod`, judged in the folder the command runs in — not the session's; this repo is exempt |
+| `pr-gates.sh` | 12 · 14 · 16 | PreToolUse `Bash` | **deny** a PR body missing `## PIPELINE`/`## DOCS` · **deny** a push onto a protected ref, named or implied (a bare `git push` from `main`) · **ask** on EVERY merge (`gh pr merge` or `gh api … /merge`; the prod one with its release questions, and saying when `--delete-branch` deletes the branch) · **ask** on a remote branch/tag deletion · **ask** on the documented catch-up push and on `.dev/` phase state that disagrees with git. Merges and deletions ask in this repo too |
 | `teardown.sh` | 11 | Stop | **block the stop** while MCP debug Chrome is alive |
 | `context-load.sh` | 1 | SessionStart | inject PROJECT_MAP's `TECH_STACK` + `ORPHANS` and the branch |
 

@@ -8,7 +8,7 @@ description: >
   "log this bug", "report this", "file an epic", "this is a big one", "capture this", or describes
   work they want recorded rather than started now.
   Does NOT investigate, reproduce or fix — that is `/dev #N` afterwards.
-allowed-tools: [gh, git]
+allowed-tools: ["Bash(gh issue view:*)", "Bash(gh issue list:*)", "Bash(gh pr view:*)", "Bash(gh pr list:*)", "Bash(gh pr diff:*)", "Bash(gh pr checks:*)", "Bash(gh repo view:*)", "Bash(git status:*)", "Bash(git log:*)", "Bash(git diff:*)", "Bash(git show:*)", "Bash(git rev-parse:*)", "Bash(git branch --show-current)", "Bash(git fetch:*)", "Bash(git worktree list:*)"]
 ---
 
 # Dev — File an Issue

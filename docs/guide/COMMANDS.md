@@ -82,13 +82,14 @@ runs Phase 15 instead: address each comment, push, and return to the merge gates
 | --- | --- |
 | `/dev:launch` | Build and launch the app. |
 | `/dev:launch-kill` | Stop this project's servers started by the launch workflow. |
-| `/dev:shots` | Capture screens from the running app. |
+| `/dev:shots` | Capture screens from the running app. `matrix` shoots every width, theme and font scale in the project's `ui_matrix`; `compare` does it on the base branch and this one, as before/after pairs, with an overflow and bidi check per shot. |
 | `/dev:comment-budget` | Report comments and docstrings that exceed the documentation budget. Add `--apply` to make changes. |
 | `/dev:atlas` | Draw one map of the project's atlas: Mermaid in Markdown where every box cites its file, opened as a page with Map, Story and Cycle views. Bare, it shows a menu: a flow's data path, the screen map, the architecture, check, or update a stale one. `check` and `update <name>` go straight there. Older maps in `docs/diagrams/` still count. |
 
 ```text
 /dev:launch
 /dev:shots
+/dev:shots compare
 /dev:atlas
 /dev:atlas the dev family
 /dev:atlas check

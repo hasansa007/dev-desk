@@ -7,7 +7,7 @@ description: >
   Trigger when the user says "open a PR for this", "PR this branch", "merge to staging", "take this
   to staging", "ship this to pre prod", or when work is finished and needs to reach the shared
   environment. NOT for promoting staging to production — that is `dev:prod`.
-allowed-tools: [gh, git]
+allowed-tools: ["Bash(gh issue view:*)", "Bash(gh issue list:*)", "Bash(gh pr view:*)", "Bash(gh pr list:*)", "Bash(gh pr diff:*)", "Bash(gh pr checks:*)", "Bash(gh repo view:*)", "Bash(git status:*)", "Bash(git log:*)", "Bash(git diff:*)", "Bash(git show:*)", "Bash(git rev-parse:*)", "Bash(git branch --show-current)", "Bash(git fetch:*)", "Bash(git worktree list:*)"]
 ---
 
 # Dev — Pre Prod

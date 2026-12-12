@@ -6,7 +6,10 @@
 set -uo pipefail
 
 HOOKDIR="$HOME/.claude/hooks"
-log(){ printf '%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" branch-guard "$1" "${2:-}" >>"$HOOKDIR/fired.log"; }
+# A fresh machine has no ~/.claude/hooks: without this, every log line printed "No such file" into
+# the reason the model reads (2026-12-12). Logging must never be what a hook says.
+mkdir -p "$HOOKDIR" 2>/dev/null
+log(){ printf '%s\t%s\t%s\t%s\n' "$(date -u +%FT%TZ)" branch-guard "$1" "${2:-}" 2>/dev/null >>"$HOOKDIR/fired.log"; }
 
 IN=$(cat)
 TOOL=$(jq -r '.tool_name // ""'            <<<"$IN")
@@ -50,8 +53,10 @@ ROOT_PLUGIN=$(jq -r '.name // empty' "$ROOT/.claude-plugin/plugin.json" 2>/dev/n
 # --show-current, not rev-parse HEAD: the latter fails on an unborn branch,
 # which would let the very first write into a fresh repo's main through.
 BR=$(git -C "$ROOT" branch --show-current 2>/dev/null) || exit 0
+# pre-prod is the other pre-prod name pr-gates and entry.md accept; guarding only `staging` let the
+# first write onto a branch literally called pre-prod through (2026-12-12).
 case "$BR" in
-  main|master|staging) ;;
+  main|master|staging|pre-prod) ;;
   *) log pass "$BR"; exit 0 ;;
 esac
 

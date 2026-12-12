@@ -7,7 +7,7 @@ description: >
   Trigger when the user says "promote to prod", "release to production", "ship it to prod",
   "staging to main", "push this live", or asks to promote a pre-prod branch.
   NOT for merging a feature branch — that is `dev:pre-prod`.
-allowed-tools: [gh, git]
+allowed-tools: ["Bash(gh issue view:*)", "Bash(gh issue list:*)", "Bash(gh pr view:*)", "Bash(gh pr list:*)", "Bash(gh pr diff:*)", "Bash(gh pr checks:*)", "Bash(gh repo view:*)", "Bash(git status:*)", "Bash(git log:*)", "Bash(git diff:*)", "Bash(git show:*)", "Bash(git rev-parse:*)", "Bash(git branch --show-current)", "Bash(git fetch:*)", "Bash(git worktree list:*)"]
 ---
 
 # Dev — Prod Promotion

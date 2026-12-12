@@ -1,19 +1,14 @@
 ---
 name: board
 description: >
-  The BOARD — what you are on, what is queued, what is next, and the shape of the backlog, in one
-  screen, plus the bounded writes that move a card. Reads the repo's GitHub issues once and
-  classifies them into columns derived from git: QUEUE (the active milestone), IN FLIGHT (a branch
-  with unmerged commits), PR OPEN, HUMAN REVIEW, BACKLOG, plus DEFERRED (epic-leftover) and an
-  ORPHANED warning row. Then reports the counts and asks which to start.
-  Bare `/dev` offers it when the tracker has work (Entry 0). Replaces the earlier read-only `dev:issues`.
-  Writes are BOUNDED, never free: move a card (labels, milestone) · cancel it (close as "not
-  planned", reversible) · delete it (permanent, behind a hard gate). It still never cuts a branch
-  and never starts work — naming an issue hands off to `/dev #N`.
-  Trigger on: "what should I work on", "what's next", "show the issues", "show the board",
-  "show the backlog", "tracker", "board", "issue stats", "what's in flight", "how many open
-  issues", "what am I working on", "queue this", "move this card", "cancel that issue".
-allowed-tools: [gh, git]
+  The BOARD: what you are on, what is queued, what is next, in one screen. Reads the repo's GitHub
+  issues once and sorts them into columns derived from git (QUEUE, IN FLIGHT, PR OPEN, HUMAN
+  REVIEW, BACKLOG, DEFERRED, ORPHANED), then asks which to start. Writes are bounded: move a card,
+  cancel it (reversible), delete it (behind a hard gate). Never cuts a branch; naming an issue
+  hands off to `/dev #N`.
+  Trigger on: "what should I work on", "what's next", "show the board", "show the backlog", "what's
+  in flight", "how many open issues", "queue this", "move this card", "cancel that issue".
+allowed-tools: ["Bash(gh issue view:*)", "Bash(gh issue list:*)", "Bash(gh pr view:*)", "Bash(gh pr list:*)", "Bash(gh pr diff:*)", "Bash(gh pr checks:*)", "Bash(gh repo view:*)", "Bash(git status:*)", "Bash(git log:*)", "Bash(git diff:*)", "Bash(git show:*)", "Bash(git rev-parse:*)", "Bash(git branch --show-current)", "Bash(git fetch:*)", "Bash(git worktree list:*)"]
 ---
 
 # board — the board, and the few writes that move a card

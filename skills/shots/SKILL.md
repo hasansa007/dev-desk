@@ -1,22 +1,14 @@
 ---
 name: shots
 description: >
-  CAPTURES screens from the running app — iOS, Android and web — and optionally post-processes them
-  into App Store / Play Store dimensions. A door into `dev:launch`: it reuses that skill's project
-  discovery and its "reuse a server that is already up, start nothing" rule, then captures.
-  Takes the CURRENT screen by default (`simctl io` · `adb screencap` · Chrome DevTools MCP), and
-  drives the project's OWN screen-walking automation when it has one (a screenshot UITest scheme,
-  a fastlane Snapfile, a Playwright/Cypress spec) for a full ordered, per-locale set.
-  Store mode captures natively on the LARGEST device available, then DERIVES every other iPhone
-  App Store slot from that one image — scale to the target width and crop the few pixels of height
-  that overshoot, never `sips -z`, which stretches. A listing exposes slots the skill cannot see,
-  so it covers them all rather than guessing; sources are never overwritten and derived sizes go in
-  their own per-slot directory.
-  Trigger on: "take a screenshot", "screenshot the app", "capture the screen", "grab a screenshot
-  of the simulator", "app store screenshots", "play store screenshots", "screenshots for the
-  listing", "capture every screen", "resize the screenshots", "sort screenshots by language".
-  NOT the Phase 11 evidence pass — that is `dev:verify`, which delegates capture here.
-allowed-tools: [xcrun, adb, sips, xcodegen]
+  CAPTURES screens from the running app (iOS, Android, web), reusing `dev:launch`'s discovery and
+  never restarting a server that is up. Current screen by default; the project's own screen-walking
+  automation for a full set; a UI matrix (widths, themes, font sizes, direction) and before/after
+  pairs for UI changes; store mode derives every App Store slot from one native capture.
+  Trigger on: "take a screenshot", "screenshot the app", "capture every screen", "before and after",
+  "screenshots at 390 and 1280", "app store screenshots", "play store screenshots", "resize the
+  screenshots". Not the Phase 11 evidence pass: that is `dev:verify`, which delegates capture here.
+allowed-tools: ["Bash(xcrun simctl list:*)", "Bash(adb devices:*)"]
 ---
 
 # shots — capture screens from the running app
@@ -35,11 +27,13 @@ prove. This owns the *mechanics of capture* and nothing else. Phase 11 delegates
 | `store` | Capture native, then derive **every** iPhone slot in Phase 5's table, locale-sorted | plain capture |
 | `flow` / `current` | Force the driven suite / force a single shot | auto (Phase 4) |
 | `dry` | Report the plan, capture nothing | capture |
+| `matrix` | Web: every cell of the UI matrix (4.3) for the current page or the pages named | off |
+| `compare [<base>]` | Web: the matrix on the base branch AND this branch, paired before/after (4.3) | base = pre-prod branch from `entry.md` |
 | A path | Output directory | `./shots/<platform>/` |
 
 ## Phase 2 — Discover — *point, do not restate*
 
-Read `skills/launch/SKILL.md` and use unchanged:
+Read `skills/launch/SKILL.md` (2.0–2.2a) and the reference file for each detected platform under `skills/launch/references/` (`ios.md` 2.3, `android.md` 2.4, `web.md` 2.5–2.6) and use unchanged:
 
 | From `dev:launch` | For |
 |---|---|
@@ -56,7 +50,7 @@ Two copies of project discovery drift, and a drift here captures the wrong app. 
 
 ## Phase 3 — Make sure it is running — *point again*
 
-Read `skills/launch/SKILL.md` Phase 3 and use it to get the app up.
+Read `skills/launch/SKILL.md` Phase 3 and the platform's run path in its reference file (3A–3F), and use them to get the app up.
 
 **Inherit 3F.1 exactly: if something is already listening, reuse it and start nothing.** A capture
 must never restart the developer's app — a launch script that frees the port first would kill their
@@ -116,6 +110,50 @@ the fact:
 ```bash
 xcrun simctl launch booted "$BUNDLE_ID" -AppleLanguages "(ar)" -AppleLocale ar_SA
 ```
+
+### 4.3 — UI matrix and before/after (web)
+
+A UI change is only checked when every combination the users actually run has been looked at.
+The matrix comes from the project's `.devdesk/run.json` → `"ui_matrix"`, and falls back to:
+
+```json
+"ui_matrix": { "widths": [390, 1280], "themes": ["light", "dark"], "font_scales": [1], "pages": ["/"] }
+```
+
+A project adds what it has: extra themes by the name its own switch uses, a larger font scale
+(e.g. `1.155`), more pages. For each page × width × theme × font scale, through Chrome DevTools MCP:
+`resize_page` to the width (height 900), set the theme and font scale the way the app does (its own
+setting, class or storage key; `emulate` for `prefers-color-scheme` only when the app follows it),
+reload, wait for data rather than the loading skeleton, then `take_screenshot` (full page) to
+`$OUT/<page>/<width>-<theme>-<scale>.png`.
+
+After every capture, run this check with `evaluate_script` and put its result beside the image:
+
+```js
+() => {
+  const de = document.scrollingElement, hasRtl = /[\u0590-\u08FF]/, hasLatin = /[A-Za-z]/;
+  const clipped = [...document.querySelectorAll('body *')].filter(e => {
+    const s = getComputedStyle(e);
+    return e.children.length === 0 && e.textContent.trim() && /hidden|clip/.test(s.overflow + s.overflowX)
+      && e.scrollWidth > e.clientWidth + 1 && !/ellipsis/.test(s.textOverflow);
+  }).length;
+  const mixed = [...document.querySelectorAll('body *')].filter(e => e.children.length === 0
+    && hasRtl.test(e.textContent) && hasLatin.test(e.textContent)
+    && !e.closest('bdi') && getComputedStyle(e).unicodeBidi !== 'isolate').length;
+  return { hscroll: de.scrollWidth > de.clientWidth, clipped, unisolatedMixedText: mixed,
+           dir: document.documentElement.dir || 'ltr' };
+}
+```
+
+`hscroll: true` or `clipped > 0` is a ❌ row in `dev:verify`, not a note. `unisolatedMixedText` counts
+leaf elements mixing right-to-left and Latin text with no `<bdi>` or `unicode-bidi: isolate`;
+report the count and look at those spots in the image, since not every one renders wrong.
+
+**`compare`** captures the same matrix twice. Before: the base branch, run from a temporary worktree
+(`git worktree add <tmp> origin/<base>`), launched through `dev:launch` on its own free port, so the
+developer's server is never touched. After: this branch. Name the pair
+`<page>/<width>-<theme>-<scale>.before.png` / `.after.png`. Stop what you launched for the base and
+remove the worktree you added (Phase 6); nothing else.
 
 ## Phase 5 — Store mode: capture the largest natively, DERIVE the rest
 
